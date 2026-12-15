@@ -13,8 +13,7 @@ Source A: sdsbedcollege.org (about, programme, contact pages), read 2026-12-15. 
 | Founded | College 1970, own building 1988, Gujarat Govt award of Rs 50,000 for excellence in 1990 | A |
 | Trust | R. D. Education Trust, founded 1908 by Late Mr. Ranashibhai Devapuj of Moti Khakhar. Also runs R.D. Boys and Girls High School (1930/31), C.K.M. Girls High School (1967), Sheth L.N. P.T.C. College (1976). Used in the heritage timeline. | A |
 | Programme | B.Ed, 2 years / 4 semesters, full time | A, B |
-| Degree and admission | Degree from Gujarat University, Ahmedabad and I.I.T.E. Gandhinagar. Admission by IITE Gandhinagar; exam by the university; syllabus approved by IITE and the university. | A |
-| Affiliation conflict | A third-party listing says KSKV Kachchh University. Shown with "(ચકાસો / verify)". | B |
+| Affiliation and admission | Affiliated to KSKV Kachchh University, Bhuj (confirmed by the project owner, 2026-12-15). The college site's older text says Gujarat University / IITE. Admission via the Government of Gujarat central process. | Owner |
 | Intake | 50 seats | A |
 | Method subjects | Group A: Gujarati, Sanskrit, Hindi, Social Science. Group B: English, Science & Technology, Maths. Trainees choose. | A |
 | Eligibility | 50% in Bachelor's/Master's (Science, Social Sciences, Humanities) or 55% in BE/BTech (Science/Maths); 5% relaxation SC/ST. Checker uses this, marked verify. | A |
