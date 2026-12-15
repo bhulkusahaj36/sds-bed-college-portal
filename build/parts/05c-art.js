@@ -15,4 +15,5 @@ const SCENES = {
   lab: '<rect x="20" y="96" width="200" height="10" fill="#7b5a3a"/><path d="M60 96V60l-14-26h36L68 60v36z" fill="#9fd3d0" stroke="#0e5a62" stroke-width="2"/><circle cx="130" cy="78" r="18" fill="#f3c27a" stroke="#b86a0a" stroke-width="2"/><rect x="124" y="46" width="12" height="16" fill="#9fd3d0" stroke="#0e5a62" stroke-width="2"/><path d="M170 96V54h30v42z" fill="#d9e4f7" stroke="#2a3578" stroke-width="2"/>',
   sem: '<rect x="70" y="14" width="100" height="40" rx="4" fill="#274b3f"/><g fill="#0e5a62"><rect x="30" y="76" width="30" height="14" rx="3"/><rect x="70" y="76" width="30" height="14" rx="3"/><rect x="110" y="76" width="30" height="14" rx="3"/><rect x="150" y="76" width="30" height="14" rx="3"/><rect x="50" y="102" width="30" height="14" rx="3"/><rect x="90" y="102" width="30" height="14" rx="3"/><rect x="130" y="102" width="30" height="14" rx="3"/></g>',
 };
-const sceneArt = (k, bg) => `<svg viewBox="0 0 240 130" role="img" aria-label="${esc(k)}"><rect width="240" height="130" fill="${bg}"/>${SCENES[k]}</svg>`;
+const SCENEL = { lib: () => L('ગ્રંથાલય', 'Library'), lab: () => L('પ્રયોગશાળા', 'Laboratory'), sem: () => L('સેમિનાર હૉલ', 'Seminar hall') };
+const sceneArt = (k, bg) => `<svg viewBox="0 0 240 130" role="img" aria-label="${esc(SCENEL[k]())}"><rect width="240" height="130" fill="${bg}"/>${SCENES[k]}</svg>`;

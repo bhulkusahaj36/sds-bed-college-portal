@@ -153,7 +153,7 @@ body.ed-on main{padding:12px 14px}
 .lerr:not(:empty){font-size:1.25rem;line-height:1.4;font-weight:700;color:#7a1f16;background:#fdecea;border:2px solid #e3b7b1;border-radius:10px;padding:12px 14px;margin:0 0 12px}
 .ed .btn.block{min-height:54px;font-size:1.15rem}
 /* toasts sit at the top while editing: never over the fields being typed in or the Save bar */
-body.ed-on .toasts{bottom:auto;top:8px}
+body.ed-on .toasts{top:auto;bottom:calc(76px + env(safe-area-inset-bottom))}
 dialog.sheet{margin:auto 0 0;top:auto;bottom:0;left:0;right:0;width:100%;max-width:100%;max-height:85vh;border-radius:18px 18px 0 0;padding-bottom:env(safe-area-inset-bottom)}
 dialog.sheet .dlg-b{display:grid;gap:10px}
 dialog.sheet .btn{justify-content:flex-start;font-size:1.05rem;min-height:52px;width:100%}
@@ -244,5 +244,12 @@ body.ed-on .unoff{padding:3px 12px;font-size:.8rem;line-height:1.3}
 @media(prefers-reduced-motion:reduce){.skel,.arow.hl,.mrow.hl{animation:none}}
 .retry{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
 .ed .addtop{margin:0 0 12px}
+/* ===== import wizard, marks sheet, exam sets ===== */
+.imp .imstep{margin:0 0 10px;color:var(--teal2)}.imp .imcol{border:1px solid var(--line);border-radius:10px;padding:8px 10px;margin:0 0 8px;background:#fff}.imp .imcol>label{display:block;font-weight:600;font-size:.9rem;margin:0}.imp .imcol>small{display:block;color:var(--muted);margin:0 0 4px;overflow-wrap:anywhere;font-size:.82rem}.imp .imcol .bi{margin:8px 0 0}
+.imp input[type=file]{padding:8px;min-height:48px}.imp .check{display:flex;gap:10px;align-items:center;min-height:48px;font-weight:600}.imp input[type=checkbox],.imp input[type=radio],#ms input[type=checkbox]{width:24px;height:24px;flex:none}#ms .check{display:flex;gap:10px;align-items:center;min-height:48px}
+.imp fieldset.imode{border:1px solid var(--line);border-radius:10px;margin:0 0 10px;padding:4px 10px}.imp .imex{margin:0 0 8px;padding-left:1.2em;font-size:.92rem}.imp .imover{background:#fdecc9;border-radius:10px;padding:4px 10px;margin:0 0 10px}
+.imt{width:100%;border-collapse:collapse;font-size:.92rem}.imt th{font-size:.78rem;color:var(--muted);text-align:left;padding:4px}.imt td{padding:6px 4px;border-top:1px solid var(--line);vertical-align:top;overflow-wrap:anywhere}.imt td:first-child{width:5.6em}.imt td:first-child .chip{white-space:normal;text-align:center;border-radius:10px;padding:2px 8px}.imt th:first-child{width:5.6em}.imt small{display:block;color:var(--muted)}.imt small.bad,.imt .bad,.imp p.bad{color:var(--bad)}.imt small.warnt{color:#7c4d05}.imt tr.st-err td,.imt tr.st-nf td{background:#fff8f7}.imt tr.st-dupf td,.imt tr.st-skip td{opacity:.7}.imt .imc{margin:0 0 2px}
+.bi.x1,.fbar.x1{grid-template-columns:1fr}
+.dlg-ctl{display:inline-flex;align-items:center;gap:6px}.dlg-h .seg,.pv-bar .seg{border-color:var(--line)}.dlg-h .seg button,.pv-bar .seg button{color:var(--ink)}.dlg-h .seg button[aria-pressed=true],.pv-bar .seg button[aria-pressed=true]{background:var(--saf);color:#1b1200}.pv-lang{margin-left:auto}
 </style>
 </head>

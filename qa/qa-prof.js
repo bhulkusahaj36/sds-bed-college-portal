@@ -37,23 +37,26 @@ const SHOTS = path.join(__dirname, 'shots'); fs.mkdirSync(SHOTS, { recursive: tr
 
   /* professor name: profile -> header chip and greeting */
   await tab('me'); await p.fill('[data-p="profile.name.gu"]', 'ડૉ. પ્રિયા પટેલ'); await p.fill('[data-p="profile.name.en"]', 'Dr Priya Patel');
-  ok(/ડૉ\. પ્રિયા પટેલ · પ્રાધ્યાપક \/ Professor/.test(await p.textContent('#rolechip')), 'header shows the professor name from the profile as they type');
+  ok(/^ડૉ\. પ્રિયા પટેલ · પ્રાધ્યાપક$/.test(await p.textContent('#rolechip')), 'header shows the professor name from the profile as they type');
   let t = await save(); ok(/Saved|સાચવ્યું/.test(t), 'profile saved: ' + t);
-  ok(/છેલ્લે સાચવ્યું \/ Last saved: \d\d:\d\d/.test(await p.textContent('#edlast')), 'bar shows "છેલ્લે સાચવ્યું / Last saved: HH:MM": ' + await p.textContent('#edlast'));
+  ok(/^છેલ્લે સાચવ્યું: \d\d:\d\d$/.test(await p.textContent('#edlast')), 'bar shows "છેલ્લે સાચવ્યું: HH:MM" (one language): ' + await p.textContent('#edlast'));
 
   /* ---------- bulk add (after one hand-made trainee, so a duplicate roll exists) ---------- */
   await tab('trainees'); await p.click('[data-act=stAdd]'); await p.waitForSelector('[data-p="priv.students.0.roll"]');
   await p.fill('[data-p="priv.students.0.roll"]', '2'); await p.fill('[data-p="priv.students.0.name.gu"]', 'કેતન ઠક્કર'); await p.fill('[data-p="priv.students.0.name.en"]', 'Ketan Thakkar');
   await p.fill('[data-p="priv.students.0.enrol"]', 'EN002'); await p.fill('[data-p="priv.students.0.batch"]', '2025-27'); await p.selectOption('[data-p="priv.students.0.sem"]', '1'); await p.fill('[data-p="priv.students.0.methods"]', 'SECRETMETHOD');
-  await p.click('[data-act=bkOpen]'); await p.waitForSelector('#bk_txt');
-  ok(await p.inputValue('#bk_batch') === '2025-27' && await p.inputValue('#bk_sem') === '1', 'bulk add: batch and semester prefilled from the last trainee');
-  await p.fill('#bk_txt', ['1, આરતી પટેલ, Aarti Patel', '2, કેતન ઠક્કર, Ketan Thakkar', '૩\tફાતિમા સુમરા\tFatima Sumra', 'this line has no comma', '4, Ravi Joshi'].join('\n'));
-  const sum = await p.textContent('#bk_sum'); ok(/3/.test(sum) && /1\D+(ડુપ્લિકેટ|duplicate)/.test(sum) && /1\D+(ભૂલ|error)/.test(sum), 'preview reports 3 to add, 1 duplicate, 1 error: ' + sum.replace(/\s+/g, ' '));
-  ok(await p.locator('.bkl li.ok').count() === 3 && await p.locator('.bkl li.dup').count() === 1 && await p.locator('.bkl li.bad').count() === 1, 'preview lists 3 ok, 1 duplicate (skipped), 1 bad line');
-  ok(/Line 4|લાઇન 4/.test(await p.textContent('.bkl li.bad')), 'the bad line is identified by its line number');
-  ok(/3/.test(await p.textContent('#bk_go')), 'the Add button says how many will be added');
-  await aud('bulk add sheet'); await shot('prof-bulk-add', '#bk_prev', 'end');
-  await p.click('#bk_go'); await p.waitForFunction(() => !document.querySelector('#dlg[open]'));
+  await p.click('[data-act=imOpen][data-k=trainees]'); await p.waitForSelector('#im_txt');
+  await p.fill('#im_txt', ['1, આરતી પટેલ, Aarti Patel', '2, કેતન ઠક્કર, Ketan Thakkar', '૩, ફાતિમા સુમરા, Fatima Sumra', 'this line has no comma', '4, Ravi Joshi'].join('\n'));
+  await p.click('#im_next'); await p.waitForSelector('#im_batch');
+  ok(await p.inputValue('#im_batch') === '2025-27' && await p.inputValue('#im_sem') === '1', 'import: batch and semester prefilled from the last trainee');
+  await p.click('#im_next'); await p.waitForSelector('#im_sum');
+  const imCnt = async k => +(((await p.textContent(`#im_sum [data-k=${k}]`)).match(/\d+/) || [0])[0]);
+  ok(await imCnt('new') === 3 && await imCnt('same') === 1 && await imCnt('err') === 1, 'preview reports 3 new, 1 unchanged (roll 2 exists), 1 error');
+  ok(await p.locator('.imr[data-st=new]').count() === 3 && await p.locator('.imr[data-st=same]').count() === 1 && await p.locator('.imr[data-st=err]').count() === 1, 'preview lists 3 new, 1 unchanged, 1 bad line');
+  ok(/Line 4|લીટી 4/.test(await p.textContent('.imr[data-st=err]')), 'the bad line is identified by its line number');
+  ok(/3/.test(await p.textContent('#im_go')), 'the Import button says how many will be imported');
+  await aud('import wizard'); await shot('prof-bulk-add', '#imprev', 'start');
+  await p.click('#im_go'); await p.waitForFunction(() => !document.querySelector('#dlg[open]'));
   t = await toasts(); ok(/3/.test(t) && /1/.test(t), 'result toast reports the counts: ' + t);
   ok(await p.locator('#tlist .item').count() === 4, 'exactly 4 trainees now (1 typed + 3 pasted)');
   t = await save(); ok(/Saved|સાચવ્યું/.test(t), 'trainees saved: ' + t);
@@ -61,7 +64,7 @@ const SHOTS = path.join(__dirname, 'shots'); fs.mkdirSync(SHOTS, { recursive: tr
 
   /* ---------- Today: not taken -> take attendance ---------- */
   await tab('today');
-  const td0 = await p.textContent('#tdatt'); ok(/હાજરી લો/.test(td0) && /Take attendance/.test(td0) && !/હાજરી લીધી/.test(td0), 'Today: attendance NOT taken yet shows the "Take attendance" button');
+  const td0 = await p.textContent('#tdatt'); ok(/હાજરી લો/.test(td0) && !/Take attendance/.test(td0) && !/હાજરી લીધી/.test(td0), 'Today: attendance NOT taken yet shows the "Take attendance" button');
   ok(await p.locator('[data-act=todayTake]').count() === 1, 'one batch/semester group on Today');
   await aud('today (not taken)'); await shot('prof-today');
   await p.click('[data-act=todayTake]'); await p.waitForSelector('#attdate');
@@ -89,8 +92,8 @@ const SHOTS = path.join(__dirname, 'shots'); fs.mkdirSync(SHOTS, { recursive: tr
   const sh = await p.evaluate(() => window.__shared), td = await TODAY();
   const en = await p.evaluate(d => enDate(d), td);
   ok(Object.keys(sh).join() === 'text', 'navigator.share receives only {text}');
-  ok(sh.text.includes(en) && sh.text.includes('2025-27') && /Present: 2\/4/.test(sh.text), 'share text has the date, batch and present 2/4: ' + JSON.stringify(sh.text));
-  ok(/Absent \(1\)/.test(sh.text) && sh.text.includes('1 આરતી પટેલ') && !/કેતન|ફાતિમા|Ravi/.test(sh.text), 'share text lists only the absentee with roll number and name');
+  ok(sh.text.includes(en) && sh.text.includes('2025-27') && /હાજર: 2\/4/.test(sh.text) && !/Present/.test(sh.text), 'share text has the date, batch and present 2/4 (one language): ' + JSON.stringify(sh.text));
+  ok(/ગેરહાજર \(1\)/.test(sh.text) && sh.text.includes('1 Aarti Patel') && !/Ketan|Fatima|Ravi/.test(sh.text), 'share text lists only the absentee with roll number and name');
   ok(!/EN002|SECRETMETHOD|enrol|methods/i.test(sh.text), 'share text has no enrolment, methods or other fields');
   await p.evaluate(() => { navigator.share = undefined; }); await p.click('[data-act=attShare]'); await p.waitForTimeout(400);
   const clip = await p.evaluate(() => navigator.clipboard.readText()); ok(clip === sh.text && /કૉપી|Copied/.test(await toasts()), 'without navigator.share the same text is copied to the clipboard');
@@ -126,16 +129,16 @@ const SHOTS = path.join(__dirname, 'shots'); fs.mkdirSync(SHOTS, { recursive: tr
   ok(await p.getAttribute('.mrow input.mv', 'enterkeyhint') === 'next', 'mark boxes show the "next" key on the phone keyboard');
   ok(await p.textContent('.mrow[data-row] [data-pc]') === '50%' && (await p.locator('.mrow [data-pc]').nth(2).textContent()) === '95%', 'each trainee shows their % (10/20 = 50%, 19/20 = 95%)');
   await p.selectOption('#mksort', 'marks'); const order = await p.locator('.mrow .an').evaluateAll(els => els.map(e => e.firstChild.textContent));
-  ok(order.join('|') === 'ફાતિમા સુમરા|કેતન ઠક્કર|આરતી પટેલ|Ravi Joshi', 'sort by marks: highest first, not-entered last: ' + order.join('|'));
-  await p.selectOption('#mksort', 'roll'); ok((await p.locator('.mrow .an').first().textContent()).includes('આરતી'), 'sort by roll restores the order');
+  ok(order.join('|') === 'Fatima Sumra|Ketan Thakkar|Aarti Patel|Ravi Joshi', 'sort by marks (one name language per list: Ravi has no Gujarati name, so English for all): highest first, not-entered last: ' + order.join('|'));
+  await p.selectOption('#mksort', 'roll'); ok((await p.locator('.mrow .an').first().textContent()).includes('Aarti'), 'sort by roll restores the order');
   await aud('marks');
   await p.evaluate(() => { window.__shared = null; navigator.share = async d => { window.__shared = d; }; }); await p.click('[data-act=mkShare]'); await p.waitForFunction(() => window.__shared);
-  const ms = (await p.evaluate(() => window.__shared)).text; ok(/Average: 13\.83/.test(ms) && /Highest: 19/.test(ms) && /Lowest: 10/.test(ms) && /Entered: 3\/4/.test(ms), 'marks share text has avg, high, low and count entered: ' + JSON.stringify(ms));
+  const ms = (await p.evaluate(() => window.__shared)).text; ok(/સરેરાશ: 13\.83/.test(ms) && /સૌથી વધુ: 19/.test(ms) && /સૌથી ઓછા: 10/.test(ms) && /ગુણ લખાયા: 3\/4/.test(ms) && !/Average/.test(ms), 'marks share text has avg, high, low and count entered: ' + JSON.stringify(ms));
   ok(!/આરતી|કેતન|ફાતિમા|Aarti|Ketan|Fatima|Ravi/.test(ms), 'marks share text has no trainee names');
   await p.evaluate(() => { window.__prints = 0; }); await p.click('[data-act=mkPrint]'); await p.waitForSelector('#pv table.pt');
   const pt = await p.evaluate(() => ({ rows: document.querySelectorAll('#pv tbody tr').length, head: [...document.querySelectorAll('#pv thead th')].map(x => x.textContent).join('|'), txt: document.querySelector('#pv').innerText }));
-  ok(pt.rows === 4 && /Roll/.test(pt.head) && /Name/.test(pt.head) && /Marks/.test(pt.head) && /%/.test(pt.head), 'print view renders a roll / name / marks / % table with 4 rows: ' + pt.head);
-  ok(/Shree S\. D\. Shethia/.test(pt.txt) && /Unit test 1/.test(pt.txt) && /19/.test(pt.txt) && /95%/.test(pt.txt) && /Average|સરેરાશ/.test(pt.txt), 'print view has the college name, exam, marks and the stats line');
+  ok(pt.rows === 4 && /રોલ/.test(pt.head) && /નામ/.test(pt.head) && /ગુણ/.test(pt.head) && /%/.test(pt.head) && !/Roll/.test(pt.head), 'print view renders a roll / name / marks / % table with 4 rows: ' + pt.head);
+  ok(/શ્રી એસ\. ડી\. શેઠિયા/.test(pt.txt) && !/Shethia/.test(pt.txt) && /પ્રથમ કસોટી/.test(pt.txt) && /19/.test(pt.txt) && /95%/.test(pt.txt) && /Average|સરેરાશ/.test(pt.txt), 'print view has the college name, exam, marks and the stats line');
   await p.waitForFunction(() => window.__prints >= 1); ok(true, 'window.print() was called (stubbed)');
   await aud('print view'); await shot('prof-marks-print');
   await p.goBack(); await p.waitForFunction(() => !document.querySelector('#pv')); ok(true, 'the Android back button closes the print view');
@@ -143,7 +146,7 @@ const SHOTS = path.join(__dirname, 'shots'); fs.mkdirSync(SHOTS, { recursive: tr
   t = await save(); ok(/Saved|સાચવ્યું/.test(t), 'marks saved');
 
   /* Today: marks pending */
-  await tab('today'); const mk0 = await p.textContent('#tdmk'); ok(/1 ગુણ બાકી/.test(mk0) && /1 marks pending/.test(mk0), 'Today lists the exam with "1 ગુણ બાકી / 1 marks pending"');
+  await tab('today'); const mk0 = await p.textContent('#tdmk'); ok(/1 ગુણ બાકી/.test(mk0) && !/marks pending/.test(mk0), 'Today lists the exam with "1 ગુણ બાકી" (one language)');
   await p.click('[data-act=todayExam]'); await p.waitForSelector('#examsel'); ok(await p.getAttribute('[data-act=edTab][data-v=marks]', 'aria-selected') === 'true' && /પ્રથમ|Unit test/.test(await p.textContent('#examsel option:checked')), 'tapping it opens that exam in Marks');
 
   /* ---------- alerts + trainee detail ---------- */
@@ -184,7 +187,7 @@ const SHOTS = path.join(__dirname, 'shots'); fs.mkdirSync(SHOTS, { recursive: tr
   ok(await p.getAttribute('[data-act=edTab][data-v=trainees]', 'aria-selected') === 'true', 'after a reload the last open tab (Trainees) is remembered');
   ok(await p.inputValue('#fbatch') === '2025-27' && await p.inputValue('#fsem') === '1', 'the last batch / semester filter is remembered on this device');
   /* drafts: the delete above was unsaved, so a draft was written; it should be offered now */
-  ok(await p.locator('#drf').count() === 1 && /સાચવ્યા વગરના ફેરફારો મળ્યા — પાછા લાવો\? \/ Unsaved changes found — restore\?/.test(await p.textContent('#drf')), 'a local draft of the unsaved delete is offered after the reload');
+  ok(await p.locator('#drf').count() === 1 && /સાચવ્યા વગરના ફેરફારો મળ્યા — પાછા લાવો\?/.test(await p.textContent('#drf')), 'a local draft of the unsaved delete is offered after the reload');
   await p.click('[data-act=drRestore]'); ok(await p.locator('#tlist .item').count() === 3 && /Unsaved|સાચવ્યા નથી/.test(await state()) && await p.locator('#drf').count() === 0, 'Restore brings the unsaved state back and it is marked unsaved');
   /* discard path */
   await p.waitForFunction(() => { const k = Object.keys(localStorage).find(k => /^sds\.draft\..*\.priv$/.test(k)); return k && localStorage.getItem(k).length > 10; }, null, { timeout: 9000 });
@@ -201,16 +204,16 @@ const SHOTS = path.join(__dirname, 'shots'); fs.mkdirSync(SHOTS, { recursive: tr
   /* ---------- 2-minute reminder ---------- */
   await p.click('[data-item="students.0"] .ih'); await p.fill('[data-p="priv.students.0.methods"]', 'ગણિત 2'); ok(await p.locator('#remind:not([hidden])').count() === 0, 'no reminder right after an edit');
   await p.evaluate(() => { ED.dirtySince.priv = Date.now() - 130000; remindUpdate(); });
-  ok(await p.locator('#remind:not([hidden]) .rbtn').count() === 1 && /2 મિનિટ/.test(await p.textContent('#remind')) && /2 minutes/.test(await p.textContent('#remind')), 'after 2 minutes of unsaved changes a gentle reminder appears above the Save bar');
+  ok(await p.locator('#remind:not([hidden]) .rbtn').count() === 1 && /2 મિનિટ/.test(await p.textContent('#remind')) && !/2 minutes/.test(await p.textContent('#remind')), 'after 2 minutes of unsaved changes a gentle reminder appears above the Save bar');
   ok(await p.locator('#remind .rbtn').evaluate(b => b.getBoundingClientRect().height >= 44), 'the reminder button is >= 44px'); await shot('_tmp-remind'); fs.unlinkSync(SHOTS + '/_tmp-remind.png');
   t = await save(); ok(/Saved|સાચવ્યું/.test(t) && await p.locator('#remind:not([hidden])').count() === 0, 'saving hides the reminder');
 
   /* ---------- offline ---------- */
   await p.fill('[data-p="priv.students.0.methods"]', 'ગણિત 3');
   await ctx.setOffline(true); await p.waitForFunction(() => !document.querySelector('#offbar').hidden);
-  ok(/ઇન્ટરનેટ નથી — ડ્રાફ્ટ ફોનમાં સાચવ્યો \/ No internet — draft kept on this phone/.test(await p.textContent('#offbar')), 'an offline banner appears');
+  ok(/^ઇન્ટરનેટ નથી — ડ્રાફ્ટ ફોનમાં સાચવ્યો$/.test((await p.textContent('#offbar')).trim()), 'an offline banner appears');
   await clearToasts(); await p.click('#edsave'); await p.waitForSelector('.toast'); t = await toasts();
-  ok(/ઇન્ટરનેટ નથી — ડ્રાફ્ટ ફોનમાં સાચવ્યો \/ No internet — draft kept on this phone/.test(t), 'saving offline says: ' + t);
+  ok(/ઇન્ટરનેટ નથી — ડ્રાફ્ટ ફોનમાં સાચવ્યો/.test(t) && !/No internet/.test(t), 'saving offline says: ' + t);
   ok(!!(await draftKey()) && /Unsaved|સાચવ્યા નથી/.test(await state()), 'offline save keeps the draft on the phone and the changes stay unsaved');
   ok(await p.evaluate(() => JSON.parse(localStorage.getItem(Object.keys(localStorage).find(k => /^sds\.draft\..*\.priv$/.test(k)))).data.students[0].methods) === 'ગણિત 3', 'the draft holds the offline edit');
   await aud('offline'); await ctx.setOffline(false); await p.waitForFunction(() => document.querySelector('#offbar').hidden); ok(true, 'banner disappears when the connection returns');
@@ -220,7 +223,7 @@ const SHOTS = path.join(__dirname, 'shots'); fs.mkdirSync(SHOTS, { recursive: tr
   /* ---------- attendance monthly print ---------- */
   await tab('attendance'); await p.click('[data-act=attSumT]'); await p.evaluate(() => { window.__prints = 0; }); await p.click('[data-act=attPrint]'); await p.waitForSelector('#pv table.pt');
   const ap = await p.evaluate(() => ({ rows: document.querySelectorAll('#pv tbody tr').length, head: [...document.querySelectorAll('#pv thead th')].map(x => x.textContent).join('|'), txt: document.querySelector('#pv').innerText }));
-  ok(ap.rows === 4 && /P\|/.test(ap.head) && /Shree S\. D\. Shethia/.test(ap.txt) && /0%/.test(ap.txt) && /100%/.test(ap.txt), 'monthly attendance print renders a table of 4 trainees with % and the college name: ' + ap.head);
+  ok(ap.rows === 4 && /P\|/.test(ap.head) && /શ્રી એસ\. ડી\. શેઠિયા/.test(ap.txt) && /0%/.test(ap.txt) && /100%/.test(ap.txt), 'monthly attendance print renders a table of 4 trainees with % and the college name: ' + ap.head);
   await p.waitForFunction(() => window.__prints >= 1); ok(true, 'monthly attendance print calls window.print()'); await aud('attendance print'); await p.click('[data-act=pvClose]'); await p.waitForFunction(() => !document.querySelector('#pv'));
   await aud('attendance summary');
 

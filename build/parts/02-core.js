@@ -12,7 +12,7 @@ const L = (g, e) => (SES.lang === 'en' && e) ? e : g;
 function loadSession() { try { const o = JSON.parse(localStorage.getItem('sds.session') || 'null'); if (o && typeof o === 'object') SES = Object.assign(SES_DEF(), { lang: o.lang === 'en' ? 'en' : 'gu', ts: /^[sml]$/.test(o.ts) ? o.ts : 'm' }); } catch (e) { } }
 function saveSession() { try { localStorage.setItem('sds.session', JSON.stringify(SES)); } catch (e) { } }
 const fmtDate = s => { if (!s) return ''; const d = new Date(/^\d{4}-\d\d-\d\d$/.test(s) ? s + 'T00:00:00' : s); return isNaN(d) ? String(s) : d.toLocaleDateString(SES.lang === 'en' ? 'en-IN' : 'gu-IN', { day: 'numeric', month: 'short', year: 'numeric' }); };
-const fmtDT = t => { const d = new Date(t); return isNaN(d) ? '' : d.toLocaleString(SES.lang === 'en' ? 'en-IN' : 'gu-IN', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }); };
+const fmtDT = t => { const d = new Date(t); return isNaN(d) ? '' : d.toLocaleString(SES.lang === 'en' ? 'en-IN' : 'gu-IN', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit', hour12: false }); };
 const ACT = {}, FORMS = {};
 const IC = {
   home: 'M3 11l9-8 9 8M5 10v10h14V10M10 20v-6h4v6', user: 'M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2M12 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8z',
@@ -49,16 +49,16 @@ function render() {
 }
 const rerender = () => { const y = window.scrollY; render(); window.scrollTo(0, y); };
 const seg = (opts, cur, act, lab) => `<span class="seg" role="group" aria-label="${esc(lab)}">${opts.map(([v, t]) => `<button type="button" data-act="${act}" data-v="${v}" aria-pressed="${cur === v}">${t}</button>`).join('')}</span>`;
-function monogram(sz = 40) { return `<svg class="mono" width="${sz}" height="${sz}" viewBox="0 0 48 48" role="img" aria-label="SDS monogram"><circle cx="24" cy="24" r="22" fill="#fff" stroke="#e58e26" stroke-width="2"/><circle cx="24" cy="24" r="18" fill="none" stroke="#0e5a62" stroke-width="1" stroke-dasharray="1.5 2.5"/><text x="24" y="29" text-anchor="middle" font-family="Georgia,serif" font-weight="700" font-size="14" fill="#0e5a62">SDS</text></svg>`; }
+function monogram(sz = 40) { return `<svg class="mono" width="${sz}" height="${sz}" viewBox="0 0 48 48" role="img" aria-label="${L('એસ.ડી.એસ. પ્રતીક', 'SDS monogram')}"><circle cx="24" cy="24" r="22" fill="#fff" stroke="#e58e26" stroke-width="2"/><circle cx="24" cy="24" r="18" fill="none" stroke="#0e5a62" stroke-width="1" stroke-dasharray="1.5 2.5"/><text x="24" y="29" text-anchor="middle" font-family="Georgia,serif" font-weight="700" font-size="14" fill="#0e5a62">SDS</text></svg>`; }
 function renderHeader() {
   if (route().path === 'editor') {
-    $('#unoff').innerHTML = '<b>પરીક્ષણ આવૃત્તિ · Testing</b>';
-    $('#hdr').innerHTML = `<a class="brand" href="#/" aria-label="${L('સાઇટ પર જાઓ', 'Go to the site')}">${monogram(34)}<span><span class="t">${L('એસ.ડી.એસ. કૉલેજ', 'SDS College')}</span>${typeof ED !== 'undefined' && ED.stage === 'edit' && ED.role ? `<span class="s" id="rolechip">${esc(chipTxt())}</span>` : ''}</span></a><div class="hctl">${seg([['gu', 'ગુજ'], ['en', 'EN']], SES.lang, 'lang', 'Language')}</div>`;
+    $('#unoff').innerHTML = `<b>${L('પરીક્ષણ આવૃત્તિ', 'Testing version')}</b>`;
+    $('#hdr').innerHTML = `<a class="brand" href="#/" aria-label="${L('સાઇટ પર જાઓ', 'Go to the site')}">${monogram(34)}<span><span class="t">${L('એસ.ડી.એસ. કૉલેજ', 'SDS College')}</span>${typeof ED !== 'undefined' && ED.stage === 'edit' && ED.role ? `<span class="s" id="rolechip">${esc(chipTxt())}</span>` : ''}</span></a><div class="hctl">${seg([['gu', 'ગુજ'], ['en', 'EN']], SES.lang, 'lang', L('ભાષા', 'Language'))}</div>`;
     return;
   }
-  $('#unoff').innerHTML = `<b>પરીક્ષણ આવૃત્તિ — આ કૉલેજની સત્તાવાર વેબસાઇટ હજી નથી; માહિતી અધૂરી હોઈ શકે</b> / <b>Testing version — not yet the college’s official website; information may be incomplete</b> · <a href="${OFFICIAL}" target="_blank" rel="noopener noreferrer">${L('સત્તાવાર વેબસાઇટ', 'Official website')}</a>`;
+  $('#unoff').innerHTML = `<b>${L('પરીક્ષણ આવૃત્તિ — આ કૉલેજની સત્તાવાર વેબસાઇટ હજી નથી; માહિતી અધૂરી હોઈ શકે', 'Testing version — not yet the college’s official website; information may be incomplete')}</b> · <a href="${OFFICIAL}" target="_blank" rel="noopener noreferrer">${L('સત્તાવાર વેબસાઇટ', 'Official website')}</a>`;
   $('#hdr').innerHTML = `<a class="brand" href="#/">${monogram(42)}<span><span class="t">${L('શ્રી એસ. ડી. શેઠિયા બી.એડ. કૉલેજ', 'Shree S. D. Shethia College of Education')}</span><span class="s">${L('મુન્દ્રા · કચ્છ', 'Mundra · Kachchh')}</span></span></a>
-  <div class="hctl">${seg([['gu', 'ગુજ'], ['en', 'EN']], SES.lang, 'lang', 'Language')}${seg([['s', 'અ'], ['m', 'અ+'], ['l', 'અ++']], SES.ts, 'ts', L('અક્ષર કદ', 'Text size'))}
+  <div class="hctl">${seg([['gu', 'ગુજ'], ['en', 'EN']], SES.lang, 'lang', L('ભાષા', 'Language'))}${seg([['s', L('અ', 'A')], ['m', L('અ+', 'A+')], ['l', L('અ++', 'A++')]], SES.ts, 'ts', L('અક્ષર કદ', 'Text size'))}
   <a class="btn sm off" href="${OFFICIAL}" target="_blank" rel="noopener noreferrer">${icon('ext')} ${L('સત્તાવાર વેબસાઇટ', 'Official website')}</a></div>`;
 }
 function renderNav(path) {
@@ -70,10 +70,43 @@ function renderFoot() {
   const a = T(C.contact.address);
   $('#foot').innerHTML = `<div class="in"><div><b>${L('શ્રી એસ. ડી. શેઠિયા બી.એડ. કૉલેજ', 'Shree S. D. Shethia College of Education')}</b><br><span class="pre">${esc(a)}</span><br><a href="${OFFICIAL}" target="_blank" rel="noopener noreferrer">${L('સત્તાવાર વેબસાઇટ', 'Official website')}</a></div>
   <div class="small">${L('આ પરીક્ષણ આવૃત્તિ છે — કૉલેજની સત્તાવાર વેબસાઇટ નથી; માહિતી અધૂરી હોઈ શકે. કૉલેજનો લોગો વાપર્યો નથી.', 'This is a testing version — not the college’s official website; information may be incomplete. The college logo is not used.')}</div>
-  <div class="small"><a class="stafflink" href="#/editor">સ્ટાફ લૉગિન / Staff login</a></div></div>`;
+  <div class="small"><a class="stafflink" href="#/editor">${L('સ્ટાફ લૉગિન', 'Staff login')}</a></div></div>`;
 }
 ACT.retryContent = () => { CONTENT_STATE = 'loading'; rerender(); loadContent(); };
-ACT.lang = el => { SES.lang = el.dataset.v === 'en' ? 'en' : 'gu'; saveSession(); rerender(); };
+/* ---- language switch: re-render in place; typed values, focus, open cards, tab, scroll and an open dialog survive ---- */
+const LANGSEG = () => seg([['gu', 'ગુજ'], ['en', 'EN']], SES.lang, 'lang', L('ભાષા', 'Language'));
+const fkey = el => el.id && !/^e\d+$/.test(el.id) ? '#' + el.id : el.dataset.p ? 'p:' + el.dataset.p : el.dataset.m ? 'm:' + el.dataset.m + ':' + (el.dataset.s || '') : el.name ? el.name + (el.type === 'radio' ? '=' + el.value : '') : '';
+const FIELDS = ':is(input,textarea,select)';
+function snapUi() {
+  const a = document.activeElement, s = { f: [], det: $$('#main details').map(d => d.open), res: !!($('#eres') && $('#eres').innerHTML), dy: ($('#dlg') || {}).scrollTop || 0 };
+  $$('#main ' + FIELDS + ', #dlg ' + FIELDS).forEach(el => { const k = fkey(el); if (!k || el.type === 'file') return; s.f.push({ k, dlg: !!el.closest('#dlg'), v: el.value, c: el.checked, foc: el === a, a: el.selectionStart, b: el.selectionEnd }); });
+  return s;
+}
+function restoreUi(s, onlyDlg) {
+  if (!onlyDlg) $$('#main details').forEach((d, i) => { if (s.det[i] != null) d.open = s.det[i]; });
+  s.f.forEach(o => {
+    if (!!o.dlg !== !!onlyDlg) return;
+    const el = $$((onlyDlg ? '#dlg ' : '#main ') + FIELDS).find(x => fkey(x) === o.k); if (!el) return;
+    if (el.type === 'checkbox' || el.type === 'radio') el.checked = o.c; else if (el.value !== o.v) el.value = o.v;
+    if (el.tagName === 'TEXTAREA' && typeof grow === 'function') grow(el);
+    if (o.foc) { try { el.focus({ preventScroll: true }); if (o.a != null && el.setSelectionRange && /^(text|search|url|tel|email|)$/.test(el.type)) el.setSelectionRange(o.a, o.b); } catch (e) { } }
+  });
+}
+/* dialogs that can be rebuilt register a thunk with dlgRe(); the others are closed (they hold no data of their own) */
+let dlgReFn = null, dlgReNext = null;
+const dlgRe = fn => { dlgReNext = fn; fn(); };
+ACT.lang = el => {
+  const v = el.dataset.v === 'en' ? 'en' : 'gu'; if (v === SES.lang) return;
+  const onToggle = !!(document.activeElement && document.activeElement.closest && document.activeElement.closest('[data-act=lang]')), snap = snapUi(), d = $('#dlg'), wasDlg = d && d.open, re = dlgReFn;
+  SES.lang = v; saveSession(); rerender(); restoreUi(snap);
+  const ef = $('form[data-form=elig]'); if (snap.res && ef && FORMS.elig) FORMS.elig(ef, formData(ef));
+  if (wasDlg) { if (re) { dlgRe(re); restoreUi(snap, true); d.scrollTop = snap.dy; if (typeof esPrev === 'function' && $('#es_lines')) esPrev(); if (typeof imNextState === 'function' && $('#imp')) imNextState(); } else { confirmFn = cancelFn = null; closeDlg(); } }
+  /* toasts were written in the old language: drop the plain ones; an Undo toast stays (action kept) and is re-labelled in the new language */
+  $$('#toasts .toast:not(.undo), #dlg .toast').forEach(t => t.remove());
+  $$('#toasts .toast.undo').forEach(t => { const sp = t.querySelector('span'), b = t.querySelector('button'); if (sp) sp.textContent = UNDO && UNDO.t === t && UNDO.mf ? UNDO.mf() : L('છેલ્લો ફેરફાર થયો', 'Last change made'); if (b) b.textContent = L('પાછું લાવો', 'Undo'); });
+  if (typeof langPv === 'function') langPv();
+  const t = $('#hdr [data-act=lang][data-v="' + v + '"]'); if (t && onToggle && !wasDlg) t.focus({ preventScroll: true });
+};
 ACT.ts = el => { SES.ts = /^[sml]$/.test(el.dataset.v) ? el.dataset.v : 'm'; saveSession(); rerender(); };
 function toast(msg, kind = '') {
   const d = $('#dlg'); let box;
@@ -85,7 +118,8 @@ function toast(msg, kind = '') {
 let dlgOnClose = null;
 function openDlg(title, body, foot = '', opts = {}) {
   const d = $('#dlg'); d.className = (opts.wide ? 'wide ' : '') + (opts.sheet ? 'sheet' : '');
-  d.innerHTML = (title ? `<div class="dlg-h"><h2 id="dlgt">${title}</h2><button class="ibtn" data-act="closeDlg" aria-label="${L('બંધ કરો', 'Close')}">${icon('x')}</button></div>` : '') + `<div class="dlg-b">${body}</div>` + (foot ? `<div class="dlg-f">${foot}</div>` : '');
+  dlgReFn = dlgReNext; dlgReNext = null;
+  d.innerHTML = (title ? `<div class="dlg-h"><h2 id="dlgt">${title}</h2><span class="dlg-ctl">${LANGSEG()}<button class="ibtn" data-act="closeDlg" aria-label="${L('બંધ કરો', 'Close')}">${icon('x')}</button></span></div>` : '') + `<div class="dlg-b">${body}</div>` + (foot ? `<div class="dlg-f">${foot}</div>` : '');
   if (title) d.setAttribute('aria-labelledby', 'dlgt'); dlgOnClose = opts.onClose || null; if (!d.open) d.showModal();
   const f = d.querySelector('.dlg-f .btn.pri,.dlg-f .btn,.dlg-b button,.dlg-b a'); if (f) f.focus();
 }
@@ -106,7 +140,7 @@ function wireEvents() {
   document.addEventListener('submit', e => { const f = e.target.closest('form[data-form]'); if (!f) return; e.preventDefault(); const fn = FORMS[f.dataset.form]; if (fn) fn(f, formData(f)); });
   const bind = e => { const el = e.target.closest('[data-p]'); if (el && typeof edInput === 'function') edInput(el, e); };
   document.addEventListener('input', bind); document.addEventListener('change', bind);
-  $('#dlg').addEventListener('close', () => { const f = dlgOnClose; dlgOnClose = null; if (f) f(); });
+  $('#dlg').addEventListener('close', () => { const f = dlgOnClose; dlgOnClose = null; dlgReFn = null; if (f) f(); });
   $('#dlg').addEventListener('click', e => { if (e.target === $('#dlg')) closeDlg(); });
   window.addEventListener('hashchange', () => {
     if (typeof navGuard === 'function' && navGuard(lastHash, location.hash)) return;
