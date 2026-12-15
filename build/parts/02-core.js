@@ -5,7 +5,7 @@ const esc = s => String(s == null ? '' : s).replace(/[&<>"'`]/g, c => ({ '&': '&
 const GDG = '૦૧૨૩૪૫૬૭૮૯';
 const toAscii = s => String(s).replace(/[૦-૯]/g, c => GDG.indexOf(c));
 const iso = d => d.toISOString().slice(0, 10);
-const today = () => iso(new Date());
+const today = () => { const d = new Date(), p = n => String(n).padStart(2, '0'); return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()); };
 const SES_DEF = () => ({ ts: 'm', lang: 'gu' });
 let SES = SES_DEF();
 const L = (g, e) => (SES.lang === 'en' && e) ? e : g;
@@ -53,7 +53,7 @@ function monogram(sz = 40) { return `<svg class="mono" width="${sz}" height="${s
 function renderHeader() {
   if (route().path === 'editor') {
     $('#unoff').innerHTML = '<b>પરીક્ષણ આવૃત્તિ · Testing</b>';
-    $('#hdr').innerHTML = `<a class="brand" href="#/" aria-label="${L('સાઇટ પર જાઓ', 'Go to the site')}">${monogram(34)}<span><span class="t">${L('એસ.ડી.એસ. કૉલેજ', 'SDS College')}</span>${typeof ED !== 'undefined' && ED.stage === 'edit' && ED.role ? `<span class="s" id="rolechip">${esc(roleLabel(ED.role))}</span>` : ''}</span></a><div class="hctl">${seg([['gu', 'ગુજ'], ['en', 'EN']], SES.lang, 'lang', 'Language')}</div>`;
+    $('#hdr').innerHTML = `<a class="brand" href="#/" aria-label="${L('સાઇટ પર જાઓ', 'Go to the site')}">${monogram(34)}<span><span class="t">${L('એસ.ડી.એસ. કૉલેજ', 'SDS College')}</span>${typeof ED !== 'undefined' && ED.stage === 'edit' && ED.role ? `<span class="s" id="rolechip">${esc(chipTxt())}</span>` : ''}</span></a><div class="hctl">${seg([['gu', 'ગુજ'], ['en', 'EN']], SES.lang, 'lang', 'Language')}</div>`;
     return;
   }
   $('#unoff').innerHTML = `<b>પરીક્ષણ આવૃત્તિ — આ કૉલેજની સત્તાવાર વેબસાઇટ હજી નથી; માહિતી અધૂરી હોઈ શકે</b> / <b>Testing version — not yet the college’s official website; information may be incomplete</b> · <a href="${OFFICIAL}" target="_blank" rel="noopener noreferrer">${L('સત્તાવાર વેબસાઇટ', 'Official website')}</a>`;

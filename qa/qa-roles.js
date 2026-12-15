@@ -34,11 +34,13 @@ const NAMES = [['1', 'આરતી પટેલ', 'Aarti Patel', '2025-27', '1']
   const P = await mk(); const p = P.pg;
   await L.loginUI(p, prof);
   const tabs = await p.locator('[data-act=edTab]').evaluateAll(els => els.map(e => e.dataset.v));
-  ok(JSON.stringify(tabs) === JSON.stringify(['me', 'trainees', 'attendance', 'marks']), 'professor sees exactly 4 tabs: ' + tabs);
+  ok(JSON.stringify(tabs) === JSON.stringify(['today', 'attendance', 'marks', 'trainees', 'me']), 'professor sees exactly 5 tabs, Today first: ' + tabs);
+  ok(await p.getAttribute('[data-act=edTab][data-v=today]', 'aria-selected') === 'true', 'Today is the default tab after login');
   const tabTxt = await p.locator('.tabs').innerText();
-  ok(/મારી પ્રોફાઇલ/.test(tabTxt) && /My profile/.test(tabTxt) && /તાલીમાર્થીઓ/.test(tabTxt) && /Trainees/.test(tabTxt) && /હાજરી/.test(tabTxt) && /Attendance/.test(tabTxt) && /ગુણ/.test(tabTxt) && /Marks/.test(tabTxt), 'tab labels are Gujarati + English');
+  ok(/આજે/.test(tabTxt) && /Today/.test(tabTxt) && /મારી પ્રોફાઇલ/.test(tabTxt) && /My profile/.test(tabTxt) && /તાલીમાર્થીઓ/.test(tabTxt) && /Trainees/.test(tabTxt) && /હાજરી/.test(tabTxt) && /Attendance/.test(tabTxt) && /ગુણ/.test(tabTxt) && /Marks/.test(tabTxt), 'tab labels are Gujarati + English');
   ok(!/Notices|Events|Links|About|Faculty|Contact|Programme/.test(tabTxt), 'professor does not see the public-content tabs');
   ok(/પ્રાધ્યાપક \/ Professor/.test(await p.textContent('#hdr')), 'header shows the role "પ્રાધ્યાપક / Professor"');
+  await tab(p, 'me');
   ok(await p.locator('[data-p^="about"],[data-p^="notices"],[data-p^="contact"]').count() === 0, 'no public-content fields in the professor page');
   ok(/આ માહિતી વેબસાઇટના અધ્યાપકો પાના પર દેખાશે \/ This appears on the public Faculty page/.test(await p.textContent('#main')), 'profile page shows the "appears on the public Faculty page" line');
   await p.waitForTimeout(250); await clearToasts(p); await p.screenshot({ path: SHOTS + '/role-prof-tabs.png' });
@@ -86,7 +88,7 @@ const NAMES = [['1', 'આરતી પટેલ', 'Aarti Patel', '2025-27', '1']
   ok(full.faculty.some(f => f.owner === prof2.id.toLowerCase() && f.name.en === 'Made by admin'), 'admin-linked owner (lower-cased) is stored');
   ok(!!(await L.authed(admin, '/api/content?full=1')).json.at && (await L.authed(admin, '/api/content', 'PUT', { content: full, baseAt: 1 })).status === 409, 'stale baseAt on /api/content -> 409');
   const pubNow = (await L.api('/api/content')).json.content; ok(pubNow.faculty.length === 2 && !JSON.stringify(pubNow).includes('"owner"'), 'public content still hides owners after the admin save');
-  const P2 = await mk(prof2); ok(await P2.pg.inputValue('[data-p="profile.name.en"]') === 'Made by admin', 'professor 2 sees the entry the admin linked to their login');
+  const P2 = await mk(prof2); await tab(P2.pg, 'me'); ok(await P2.pg.inputValue('[data-p="profile.name.en"]') === 'Made by admin', 'professor 2 sees the entry the admin linked to their login');
 
   /* ---------- trainees ---------- */
   await tab(p, 'trainees');
@@ -108,8 +110,7 @@ const NAMES = [['1', 'આરતી પટેલ', 'Aarti Patel', '2025-27', '1']
   await p.selectOption('#fbatch', ''); await p.selectOption('#fsem', '3'); ok(await p.locator('#tlist .item').count() === 1, 'semester filter shows 1'); await p.selectOption('#fsem', '');
   ok(await p.locator('#tlist .item').count() === 3, 'filters cleared: 3 trainees');
   await p.click('[data-act=stAdd]'); await p.fill('[data-p="priv.students.3.name.en"]', 'Temp Person');
-  await p.click('[data-act=stDel][data-i="3"]'); await p.waitForSelector('#dlg[open]'); await p.click('[data-act=confirmNo]'); ok(await p.locator('#tlist .item').count() === 4, 'delete trainee: Cancel keeps it');
-  await p.click('[data-act=stDel][data-i="3"]'); await p.click('[data-act=confirmOk]'); ok(await p.locator('#tlist .item').count() === 3, 'delete trainee: confirm removes it');
+  await p.click('[data-act=stDel][data-i="3"]'); ok(await p.locator('#tlist .item').count() === 3 && await p.locator('.toast.undo').count() === 1, 'delete trainee: removed at once with an Undo toast (no confirm)');
   await p.click('[data-item="students.0"] .ih'); await p.waitForTimeout(150);
   await aud(p, 'trainees'); await p.click('[data-item="students.0"] .ih'); await clearToasts(p); await p.evaluate(() => window.scrollTo(0, 0)); await p.waitForTimeout(150); await p.screenshot({ path: SHOTS + '/trainees.png' });
 
@@ -169,6 +170,7 @@ const NAMES = [['1', 'આરતી પટેલ', 'Aarti Patel', '2025-27', '1']
   await p.fill('#ex_max', '20'); await p.click('form[data-form=newExam] button[type=submit]'); await p.waitForSelector('#examsel');
   ok(await p.locator('.mrow').count() === 3 && /Unit test|પ્રથમ કસોટી/.test(await p.textContent('#examsel')), 'exam created, 3 trainee rows');
   const inp = i => p.locator('.mrow input').nth(i);
+  const openEx = async () => { if (await p.getAttribute('[data-item^="exams."]', 'data-open') !== 'true') await p.click('[data-item^="exams."] .ih'); };
   ok(await inp(0).getAttribute('inputmode') === 'decimal', 'mark inputs use inputmode=decimal');
   await inp(0).fill('18'); await inp(1).fill('12.5'); await inp(2).fill('7');
   const stat = k => p.textContent(`[data-st=${k}] .v`);
@@ -191,9 +193,11 @@ const NAMES = [['1', 'આરતી પટેલ', 'Aarti Patel', '2025-27', '1']
   const mc = fs.readFileSync(await dm.path(), 'utf8'); ok(/Average,13\.17/.test(mc) && /Highest,18/.test(mc) && /Lowest,9/.test(mc) && /આરતી પટેલ/.test(mc), 'marks CSV export has trainees and stats (' + dm.suggestedFilename() + ')');
   await p.click('[data-act=exNewT]'); await p.fill('#ex_en', 'Temp exam'); await p.fill('#ex_max', '10'); await p.click('form[data-form=newExam] button[type=submit]'); await p.waitForSelector('#examsel');
   ok(await p.locator('#examsel option').count() === 2, 'second exam created');
-  await p.click('[data-item^="exams."] .ih'); await p.click('[data-act=exDel]'); await p.waitForSelector('#dlg[open]'); await p.click('[data-act=confirmNo]');
-  ok(await p.locator('#examsel option').count() === 2, 'delete exam: Cancel keeps it');
-  await p.click('[data-act=exDel]'); await p.click('[data-act=confirmOk]'); ok(await p.locator('#examsel option').count() === 1, 'delete exam: confirm removes it');
+  await openEx(); await p.click('[data-act=exDel]'); ok(await p.locator('#examsel option').count() === 1 && await p.locator('.toast.undo').count() === 1, 'delete exam without marks: removed at once with an Undo toast');
+  await p.click('.toast.undo [data-act=undo]'); ok(await p.locator('#examsel option').count() === 2, 'Undo brings the exam back');
+  await p.selectOption('#examsel', { index: 0 }); await openEx(); await p.click('[data-act=exDel]'); await p.waitForSelector('#dlg[open]'); await p.click('[data-act=confirmNo]');
+  ok(await p.locator('#examsel option').count() === 2, 'delete exam with marks: asks first, Cancel keeps it');
+  await p.selectOption('#examsel', { index: 1 }); await openEx(); await p.click('[data-act=exDel]'); ok(await p.locator('#examsel option').count() === 1, 'second exam deleted again');
   t = await save(p); ok(/Saved|સાચવ્યું/.test(t), 'saved after deleting an exam');
 
   /* ---------- privacy ---------- */

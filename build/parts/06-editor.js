@@ -1,15 +1,21 @@
 /* ===== EDITOR (#/editor): staff login + content forms. Talks only to /api/*; no secrets in the client. ===== */
 /* three save areas: pub = public site content (admin), prof = the professor's own faculty entry, priv = staff-only data (trainees, attendance, marks) */
-const ED = { stage: 'init', user: null, uid: null, role: '', data: null, orig: '', pubAt: 0, profile: null, profOrig: '', priv: null, privOrig: '', privAt: 0, tab: 'about', dirty: false, dirtyA: {}, conflict: null, bad: {}, ui: { q: '', batch: '', sem: '', attSum: false, newExam: false }, examId: '', attDate: '', expired: false, busy: false, booting: false, offline: false, focus: null, bypass: false, cs: new WeakMap() };
+const ED = { stage: 'init', user: null, uid: null, role: '', data: null, orig: '', pubAt: 0, profile: null, profOrig: '', priv: null, privOrig: '', privAt: 0, tab: 'about', dirty: false, dirtyA: {}, dirtySince: {}, draftOffer: {}, saved: {}, conflict: null, bad: {}, ui: null, examId: '', attDate: '', expired: false, busy: false, booting: false, offline: false, focus: null, bypass: false, cs: new WeakMap() };
+const uiDef = () => ({ q: '', batch: '', sem: '', attSum: false, newExam: false, det: '', pushed: false, swallow: 0, mkSort: 'roll', dm: '', cal: '' });
+ED.ui = uiDef();
 const ROLES = { admin: ['એડમિન', 'Admin'], professor: ['પ્રાધ્યાપક', 'Professor'] };
 const roleLabel = r => { const x = ROLES[r] || ROLES.professor; return x[0] + ' / ' + x[1]; };
+/* header line under the college name: "Name · role" (the professor's own name from the profile; the admin's login ID) */
+const chipTxt = () => { const n = ED.role === 'admin' ? (ED.user || '') : (ED.profile ? (T(ED.profile.name) || '') : ''); return (n ? n + ' · ' : '') + roleLabel(ED.role); };
 const canon = o => JSON.stringify(o, (k, v) => v && typeof v === 'object' && !Array.isArray(v) ? Object.fromEntries(Object.keys(v).sort().map(x => [x, v[x]])) : v);
 const B = (g, e) => `${g} / ${e}`;
 const PUBTABS = [['about', 'કૉલેજ વિશે', 'About'], ['contact', 'સંપર્ક', 'Contact'], ['faculty', 'અધ્યાપકો', 'Faculty'], ['notices', 'સૂચનાઓ', 'Notices'], ['events', 'કાર્યક્રમો', 'Events'], ['programme', 'અભ્યાસક્રમ', 'Programme'], ['results', 'પરિણામ', 'Results'], ['links', 'ઉપયોગી કડીઓ', 'Links']];
 const STAFFTABS = [['trainees', 'તાલીમાર્થીઓ', 'Trainees'], ['attendance', 'હાજરી', 'Attendance'], ['marks', 'ગુણ', 'Marks']];
 const METAB = ['me', 'મારી પ્રોફાઇલ', 'My profile'];
-const tabsFor = r => r === 'admin' ? PUBTABS.concat(STAFFTABS) : [METAB].concat(STAFFTABS);
-const tabArea = t => STAFFTABS.some(x => x[0] === t) ? 'priv' : t === 'me' ? 'prof' : 'pub';
+const TODAYTAB = ['today', 'આજે', 'Today'];
+/* professor: Today first, then the daily jobs; admin keeps the site tabs plus the staff tabs */
+const tabsFor = r => r === 'admin' ? PUBTABS.concat(STAFFTABS) : [TODAYTAB, STAFFTABS[1], STAFFTABS[2], STAFFTABS[0], METAB];
+const tabArea = t => t === 'today' || STAFFTABS.some(x => x[0] === t) ? 'priv' : t === 'me' ? 'prof' : 'pub';
 const NEWITEM = {
   faculty: () => ({ owner: '', name: LS0(), role: LS0(), qual: LS0(), subjects: LS0(), exp: LS0(), bio: LS0() }),
   notices: () => ({ date: '', title: LS0(), body: LS0(), link: '', pinned: false }),
@@ -38,9 +44,14 @@ const getp = p => p.split('.').reduce((o, k) => o == null ? o : o[k], rootFor(p)
 function setp(p, v) { const ks = p.split('.'), last = ks.pop(); ks.reduce((o, k) => o[k], rootFor(p))[last] = v; }
 function dirtyOf() { return { pub: ED.role === 'admin' && !!ED.data && canon(ED.data) !== ED.orig, prof: ED.role !== 'admin' && !!ED.profile && canon(ED.profile) !== ED.profOrig, priv: !!ED.priv && canon(ED.priv) !== ED.privOrig }; }
 function edMark() {
-  const d = dirtyOf(); ED.dirtyA = d; ED.dirty = d.pub || d.prof || d.priv;
+  const d = dirtyOf(); ED.dirtyA = d; ED.dirty = d.pub || d.prof || d.priv; const now = Date.now();
+  for (const a of ['pub', 'prof', 'priv']) { if (d[a]) { if (!ED.dirtySince[a]) ED.dirtySince[a] = now; } else delete ED.dirtySince[a]; }
   $$('.tabs button').forEach(b => { b.dataset.dirty = String(!!d[tabArea(b.dataset.v)]); });
-  const s = $('#edstate'); if (s) s.innerHTML = d[tabArea(ED.tab)] ? `<i class="dot" aria-hidden="true"></i><span class="dirty">${B('ફેરફારો સાચવ્યા નથી', 'Unsaved changes')}</span>` : `<i class="dot ok" aria-hidden="true"></i><span class="saved">${B('બધું સાચવેલું છે', 'All saved')}</span>`;
+  /* only touch the DOM when the text changed: replacing the node under a finger between touch-down and touch-up (the blur "change" event of a field you just typed in) would swallow the Save tap */
+  const s = $('#edstate'), h = d[tabArea(ED.tab)] ? `<i class="dot" aria-hidden="true"></i><span class="dirty">${B('ફેરફારો સાચવ્યા નથી', 'Unsaved changes')}</span>` : `<i class="dot ok" aria-hidden="true"></i><span class="saved">${B('બધું સાચવેલું છે', 'All saved')}</span>`;
+  if (s && s.dataset.h !== h) { s.innerHTML = h; s.dataset.h = h; }
+  const l = $('#edlast'), lt = lastSavedTxt(); if (l && l.textContent !== lt) l.textContent = lt;
+  if (typeof remindUpdate === 'function') remindUpdate();
 }
 function edInput(el) {
   if (ED.stage !== 'edit') return;
@@ -48,6 +59,7 @@ function edInput(el) {
   setp(p, el.type === 'checkbox' ? el.checked : el.value); edMark();
   const e = $('[data-err-for="' + p + '"]'); if (e) e.textContent = '';
   if (el.tagName === 'TEXTAREA') grow(el);
+  if (/^profile\.name\./.test(p)) { const c = $('#rolechip'); if (c) c.textContent = chipTxt(); }
   const m = p.match(/^(\w+)\.(\d+)\.(?:title|name|year|label)/); if (m) { const t = $(`[data-item="${m[1]}.${m[2]}"] .tt b`); if (t) t.textContent = itemPrev(m[1], +m[2]); }
   const q = p.match(/^priv\.(students|exams)\.(\d+)\.(?:name|roll|date)/); if (q) { const t = $(`[data-item="${q[1]}.${q[2]}"] .tt b`); if (t) t.textContent = q[1] === 'students' ? stPrev(+q[2]) : exPrev(ED.priv.exams[+q[2]]); }
 }
@@ -113,12 +125,18 @@ V.editor = () => {
   if (ED.stage === 'login') return `<div class="ed">${h1(B('સ્ટાફ લૉગિન', 'Staff login'))}<p class="help">${B('આ ફક્ત કૉલેજના અધિકૃત સ્ટાફ માટે છે.', 'This page is only for authorised college staff.')}</p>${ED.offline ? `<div class="alert">${B('સર્વર સાથે જોડાઈ શકાતું નથી — સાઇટ સર્વર પરથી ખોલો (ફાઇલ તરીકે નહીં).', 'Cannot reach the server — open the site from the server (not as a local file).')}</div>` : ''}${loginForm()}<p><a href="#/">← ${B('સાઇટ પર પાછા', 'Back to the site')}</a></p></div>`;
   const tabs = tabsFor(ED.role), tab = tabs.find(t => t[0] === ED.tab) || tabs[0]; ED.tab = tab[0];
   const dd = ED.dirtyA || {};
-  return `<div class="ed">${h1(ED.role === 'admin' ? B('સાઇટ અને સ્ટાફ માહિતી', 'Site and staff data') : B('સ્ટાફ વિભાગ', 'Staff area'))}
+  if (ED.ui.det && ED.priv && ED.priv.students.some(x => x.id === ED.ui.det)) return `<div class="ed">${offBar()}${detailView(ED.ui.det)}${barHtml()}</div>`;
+  ED.ui.det = '';
+  return `<div class="ed">${offBar()}${h1(ED.role === 'admin' ? B('સાઇટ અને સ્ટાફ માહિતી', 'Site and staff data') : B('સ્ટાફ વિભાગ', 'Staff area'))}
   ${ED.expired ? `<div class="alert" role="alert">${B('સત્ર પૂરું થયું — ફરી લૉગિન કરો. તમે લખેલી માહિતી સલામત છે.', 'Session expired — log in again. What you typed is kept.')}</div>${loginForm()}` : ''}
   <div class="tabs" role="tablist" aria-label="${B('વિભાગો', 'Sections')}">${tabs.map(t => `<button type="button" role="tab" data-act="edTab" data-v="${t[0]}" data-dirty="${!!dd[tabArea(t[0])]}" aria-selected="${t[0] === tab[0]}">${t[1]}<small>${t[2]}</small></button>`).join('')}</div>
-  <h2 class="sec">${tab[1]} / ${tab[2]}</h2>${conflictBox(tabArea(tab[0]))}${SEC[tab[0]]()}
-  <div class="edbar" id="edbar"><button type="button" class="btn pri save" data-act="edSave" id="edsave">${icon('save')}<span class="sl"><span>${B('સાચવો', 'Save')}</span><span id="edstate"></span></span></button><button type="button" class="btn more" data-act="edMore" aria-haspopup="dialog" aria-label="${B('વધુ', 'More')}">⋯</button></div></div>`;
+  <h2 class="sec">${tab[1]} / ${tab[2]}</h2>${draftBanner(tabArea(tab[0]))}${conflictBox(tabArea(tab[0]))}${SEC[tab[0]]()}
+  ${barHtml()}</div>`;
 };
+/* the fixed bottom bar: Save (+ state + last saved time), the 2-minute reminder, and the ⋯ sheet button */
+const barHtml = () => `<div class="edbar" id="edbar"><div class="remind" id="remind" hidden></div><button type="button" class="btn pri save" data-act="edSave" id="edsave">${icon('save')}<span class="sl"><span>${B('સાચવો', 'Save')}</span><span id="edstate"></span><span id="edlast" class="last">${esc(lastSavedTxt())}</span></span></button><button type="button" class="btn more" data-act="edMore" aria-haspopup="dialog" aria-label="${B('વધુ', 'More')}">⋯</button></div>`;
+const offBar = () => `<div class="offbar" id="offbar" role="status" ${navigator.onLine === false ? '' : 'hidden'}>${B('ઇન્ટરનેટ નથી — ડ્રાફ્ટ ફોનમાં સાચવ્યો', 'No internet — draft kept on this phone')}</div>`;
+const lastSavedTxt = () => { const at = ED.saved[tabArea(ED.tab)]; if (!at) return ''; const t = new Date(at).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }); return `${B('છેલ્લે સાચવ્યું', 'Last saved')}: ${t}`; };
 /* after each render: start the session check, restore focus, refresh the status text */
 function edPost() {
   if (route().path !== 'editor') return;
@@ -127,6 +145,7 @@ function edPost() {
     edMark(); growAll();
     const tb = $('.tabs'), a = $('.tabs [aria-selected=true]'); if (tb && a) tb.scrollLeft = Math.max(0, a.offsetLeft - (tb.clientWidth - a.offsetWidth) / 2);
   }
+  if (ED.stage === 'edit' && typeof postStaff === 'function') postStaff();
   if (ED.focus) { const el = $('[data-p="' + ED.focus + '"]'); ED.focus = null; if (el) setTimeout(() => { el.focus({ preventScroll: true }); el.scrollIntoView({ block: 'center' }); }, 0); }
 }
 const J = { 'Content-Type': 'application/json' };
@@ -135,7 +154,7 @@ async function edBoot() {
   try {
     if (location.protocol === 'file:') throw new Error('file');
     const r = await apiFetch('/api/me', { cache: 'no-store' }); const j = await r.json();
-    if (j && j.loggedIn) { ED.user = j.id; ED.role = j.role; await edLoad(); } else ED.stage = 'login';
+    if (j && j.loggedIn) { ED.user = j.id; ED.role = j.role; await edLoad(true); } else ED.stage = 'login';
   } catch (e) { ED.stage = 'login'; ED.offline = true; }
   ED.booting = false; if (route().path === 'editor') render();
 }
@@ -154,12 +173,14 @@ async function profLoad() {
   if (!r.ok) throw new Error('load');
   const j = await r.json(); ED.profile = fillItem(PROFT(), j.profile); ED.profOrig = canon(ED.profile);
 }
-async function edLoad() {
+async function edLoad(resume) {
   ED.data = ED.profile = ED.priv = null;
   if (ED.role === 'admin') await pubLoad(); else await profLoad();
   await privLoad();
-  ED.uid = ED.user; ED.stage = 'edit'; ED.expired = false; ED.conflict = null; ED.dirty = false; ED.dirtyA = {};
-  ED.tab = tabsFor(ED.role)[0][0]; ED.examId = ''; ED.attDate = today(); ED.ui = { q: '', batch: '', sem: '', attSum: false, newExam: false };
+  ED.uid = ED.user; ED.stage = 'edit'; ED.expired = false; ED.conflict = null; ED.dirty = false; ED.dirtyA = {}; ED.dirtySince = {}; ED.draftOffer = {};
+  ED.saved = { priv: ED.privAt, pub: ED.pubAt };
+  ED.tab = (resume && lastTab()) || tabsFor(ED.role)[0][0]; ED.examId = ''; ED.attDate = today(); ED.ui = uiDef();
+  restoreFilter(); draftCheck();
 }
 const loginErr = m => { const e = $('#lerr'); if (e) e.textContent = m; };
 FORMS.login = async (f, d) => {
@@ -182,7 +203,7 @@ FORMS.login = async (f, d) => {
   finally { const b = $('#lbtn'); if (b) b.disabled = false; }
 };
 ACT.pwEye = el => { const i = $('#lpw'); if (!i) return; const show = i.type === 'password'; i.type = show ? 'text' : 'password'; el.setAttribute('aria-pressed', String(show)); el.setAttribute('aria-label', show ? B('પાસવર્ડ છુપાવો', 'Hide password') : B('પાસવર્ડ બતાવો', 'Show password')); };
-ACT.edTab = el => { ED.tab = el.dataset.v; ED.ui.attSum = false; render(); window.scrollTo({ top: 0, behavior: 'instant' }); };
+ACT.edTab = el => { ED.tab = el.dataset.v; ED.ui.attSum = false; rememberTab(); render(); window.scrollTo({ top: 0, behavior: 'instant' }); };
 ACT.edToggle = el => {
   const c = el.closest('.item'), [k, i] = c.dataset.item.split('.'), o = c.dataset.open !== 'true';
   ED.cs.set(listOf(k)[+i], o); c.dataset.open = o; el.setAttribute('aria-expanded', String(o)); if (o) growAll(c);
@@ -231,6 +252,7 @@ ACT.edSave = async () => {
     if (bad.mk) { const m = $('[data-m="mark"][data-s="' + bad.mk + '"]'); if (m) { m.focus({ preventScroll: true }); m.scrollIntoView({ block: 'center' }); } }
     return false;
   }
+  if (navigator.onLine === false) { draftWrite(area, true); toast(OFFMSG(), 'bad'); return false; }
   ED.busy = true; const sb = $('#edsave'); if (sb) sb.disabled = true;
   try {
     const r = await apiFetch(url, { method: 'PUT', headers: J, body: JSON.stringify(body) });
@@ -240,13 +262,14 @@ ACT.edSave = async () => {
       else if (area === 'prof') { ED.profOrig = canon(ED.profile); loadContent(); }
       else { ED.privOrig = canon(ED.priv); ED.privAt = j.at || ED.privAt; }
       if (ED.conflict === area) ED.conflict = null;
+      ED.saved[area] = j.at || Date.now(); draftClear(area); delete ED.draftOffer[area];
       ED.expired = false; edMark(); if (route().path === 'editor') { const c = $('#cfl'); if (c) c.remove(); } savedToast(j.at); done = true;
     } else if (r.status === 401) { expire(); toast(B('સત્ર પૂરું થયું, ફરી લૉગિન કરો', 'Session expired, log in again'), 'bad'); }
     else if (r.status === 409) { ED.conflict = area; rerender(); const c = $('#cfl'); if (c && c.scrollIntoView) c.scrollIntoView({ block: 'center' }); toast(B('બીજા કોઈએ હમણાં ફેરફાર સાચવ્યા છે', 'Someone else saved changes just now'), 'bad'); }
     else if (r.status === 403) toast(B('આ ભૂમિકાને આની પરવાનગી નથી', 'Your role is not allowed to do this'), 'bad');
     else if (r.status === 413) toast(B('માહિતી ખૂબ મોટી છે', 'The content is too large'), 'bad');
     else toast(B('સાચવી શકાયું નહીં, ફરી પ્રયત્ન કરો', 'Could not save, please try again') + ' (' + r.status + ')', 'bad');
-  } catch (e) { toast(B('સર્વર સાથે જોડાઈ શકાતું નથી — માહિતી હજી અહીં છે', 'Cannot reach the server — your text is still here'), 'bad'); }
+  } catch (e) { draftWrite(area, true); toast(OFFMSG() + ' · ' + B('સર્વર સાથે જોડાઈ શકાતું નથી', 'Cannot reach the server'), 'bad'); }
   finally { ED.busy = false; const b = $('#edsave'); if (b) b.disabled = false; }
   return done;
 };
@@ -292,10 +315,11 @@ ACT.edLogout = () => {
   closeDlg();
   const out = async () => {
     try { await apiFetch('/api/logout', { method: 'POST', headers: J }); } catch (e) { }
-    ED.stage = 'login'; ED.user = ED.uid = null; ED.role = ''; ED.data = ED.profile = ED.priv = null; ED.orig = ED.profOrig = ED.privOrig = ''; ED.dirty = false; ED.dirtyA = {}; ED.conflict = null; ED.expired = false; ED.tab = 'about';
+    ['pub', 'prof', 'priv'].forEach(a => { try { draftClear(a); } catch (e) { } }); // no trainee data left on the device after logout
+    ED.stage = 'login'; ED.user = ED.uid = null; ED.role = ''; ED.data = ED.profile = ED.priv = null; ED.orig = ED.profOrig = ED.privOrig = ''; ED.dirty = false; ED.dirtyA = {}; ED.dirtySince = {}; ED.draftOffer = {}; ED.conflict = null; ED.expired = false; ED.tab = 'about'; ED.ui = uiDef();
     render(); toast(B('લૉગઆઉટ થયા', 'Logged out'), 'ok');
   };
-  if (ED.dirty) confirmDlg(B('લૉગઆઉટ?', 'Log out?'), B('ફેરફારો સાચવ્યા નથી. છતાં લૉગઆઉટ કરવું છે?', 'You have unsaved changes. Log out anyway?'), B('લૉગઆઉટ', 'Log out'), out, null, true); else out();
+  if (ED.dirty) confirmDlg(B('લૉગઆઉટ?', 'Log out?'), B('ફેરફારો સાચવ્યા નથી — લૉગઆઉટ કરવાથી તે ભૂંસાઈ જશે. પહેલાં સાચવો.', 'You have unsaved changes — logging out will discard them. Save first.'), B('લૉગઆઉટ', 'Log out'), out, null, true); else out();
 };
 /* leaving #/editor with unsaved changes asks first */
 function navGuard(prev, next) {
@@ -308,7 +332,7 @@ function navGuard(prev, next) {
 /* phone keyboard: keep the focused field visible, lift the fixed bar over the keyboard (iOS), Enter = next field */
 let focT = 0;
 const keepVisible = el => { if (document.activeElement === el && el.scrollIntoView) el.scrollIntoView({ block: 'center', behavior: 'smooth' }); };
-document.addEventListener('focusin', e => { const el = e.target; if (!(el.matches && el.matches('#main [data-p],#main [data-m],#main #lid,#main #lpw'))) return; clearTimeout(focT); focT = setTimeout(() => keepVisible(el), 350); });
+document.addEventListener('focusin', e => { const el = e.target; if (el.matches && el.matches('#main input.mv') && el.select) { try { el.select(); } catch (x) { } } if (!(el.matches && el.matches('#main [data-p],#main [data-m],#main #lid,#main #lpw'))) return; clearTimeout(focT); focT = setTimeout(() => keepVisible(el), 350); });
 if (window.visualViewport) {
   const vv = window.visualViewport;
   const upd = () => {
