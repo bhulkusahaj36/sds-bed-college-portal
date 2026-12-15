@@ -1,6 +1,8 @@
 # Brief: unofficial demo portal for Shree S. D. Shethia College of Education, Mundra
 
-Status: demo concept. **Not the official website.** Official site: https://sdsbedcollege.org/
+**Update (testing phase):** the site is now a real-content testing version (banner: "Testing version — not yet the college's official website"); the role-portal demo, its fictional people and the "Roles"/workflow sections below are retired (see build/parts-demo/). The facts table is still the only source of built-in facts.
+
+Status (v1, historical): demo concept. **Not the official website.** Official site: https://sdsbedcollege.org/
 
 ## Facts used, with sources
 Source A: sdsbedcollege.org (about, programme, contact pages), read 2026-12-15. Source B: careers360 and collegedekho listings, and the KSKV circular (earlier PM brief), used only where A is silent.

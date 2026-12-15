@@ -1,20 +1,41 @@
-# SDS B.Ed College demo portal (unofficial)
+# Shree S. D. Shethia College of Education, Mundra: website (testing version)
 
-A single-file demo website and role-based portal concept for Shree S. D. Shethia College of Education, Mundra (Kachchh), Gujarat.
+The website of Shree S. D. Shethia College of Education, Mundra (Kachchh), Gujarat. It is in its **testing phase** and is **not yet the college's official website** (official site: https://sdsbedcollege.org/). Every page shows a banner saying so, and search engines are told not to index it (`noindex`, `robots.txt`, `X-Robots-Tag`).
 
-> **આ બિનસત્તાવાર ડેમો કન્સેપ્ટ છે — સત્તાવાર વેબસાઇટ નથી.**
-> This is an unofficial demo concept and not the official website. Official site: https://sdsbedcollege.org/ . It does not use the college logo (a neutral "SDS" monogram is used), shows no fees, no NAAC grade, and no landline or email.
+The site is a single `index.html` (Gujarati first, English mode) that shows built-in facts from `docs/00-brief.md` plus **editable content** (about, contact, faculty, notices, events, programme, results, links) kept on the server. A professor logs in at `#/editor` (link "સ્ટાફ લૉગિન / Staff login" in the footer) and edits it. See `docs/editor-guide.md` for the guide for the editor.
 
-## What it has
-Public site (about, B.Ed course, admission explainer with eligibility checker, enquiry with tracking ID, faculty, facilities, notices, events, gallery, NCTE disclosure, grievance/anti-ragging/ICC) and six portals: trainee, faculty, mentor teacher, principal, trustee, office. Gujarati first with a full English mode. Guided tour at `#/tour`.
+All editable text is shown as escaped text (never as HTML); links are only accepted if they start with `http://`, `https://`, `mailto:` or `tel:`.
 
-## Build and run
+## Layout
+- `build/parts/*` source parts; `sh build/parts/build.sh` joins them into `index.html`. Run it after every change (`npm run build`).
+- `api/` login, logout, me, content (serverless functions); `lib/` auth, schema (whitelist of editable fields), store, throttle.
+- `dev-server.js` serves the site and the API locally.
+- `build/parts-demo/` the old v1 role-portal demo (fictional people). **Not built.** Kept for reference only; `qa/legacy/` has its old tests.
+
+## Run locally
 ```
-build/parts/build.sh        # joins build/parts/* into ./index.html
-open index.html             # no server needed; data lives in localStorage
-node qa/qa-flows.js         # five cross-role workflows + privacy checks (needs playwright)
-node qa/qa-tour.js          # every role and tab, gu/en, 360/1440, screenshots to qa/shots/
+npm install
+node tools/make-admin.js my-login-id      # prints a password, hash and secret; copy them, do not commit them
+export ADMIN_ID=my-login-id ADMIN_PASS_HASH='scrypt$...' SESSION_SECRET='...' INSECURE_COOKIE=1
+node dev-server.js                        # http://localhost:8787
 ```
+`INSECURE_COOKIE=1` is for plain http on your own computer only. Without a Blob token, content is saved in `.data/` (git-ignored). Opened as a plain file (`file://`) the site works without the API and shows the built-in defaults.
 
-## Fictional-data notes
-All people, schools, marks, receipts, enquiries and scholarships are invented and labelled ડેમો. Phones look like 90000 00xxx. Amounts are demo values. Staff roles use the demo PIN 1234 for the screen lock. Use "Reset demo data" on the tour page to restore the seed. See `docs/00-brief.md` for facts and sources.
+## Tests
+```
+export QA_PW='<password that matches ADMIN_PASS_HASH>'
+node qa/qa-site.js          # needs playwright; starts the dev server itself if it is not running; wipes .data/
+```
+It checks public pages, wrong password, login, add + save + view, XSS as literal text, `javascript:` links, history, session expiry keeping typed data, logout (PUT then gets 401), old routes falling back to home, no horizontal scroll at 360/1440, EN mode. Screenshots go to `qa/shots/`. Keep wrong-password attempts few: 10 failures in 30 minutes lock the login for everyone.
+
+## Deploy on Vercel
+1. Import this repo as a Vercel project (no build command; the output is the repo root).
+2. Storage: create a **Blob** store and connect it to the project (this adds `BLOB_READ_WRITE_TOKEN`). The last 30 saved versions are kept as the edit history.
+3. Run `node tools/make-admin.js <login-id>` on your computer. It prints a random password (give it only to the editor), `ADMIN_PASS_HASH` and `SESSION_SECRET`.
+4. In Project Settings, Environment Variables, set `ADMIN_ID`, `ADMIN_PASS_HASH` and `SESSION_SECRET` (do not set `INSECURE_COOKIE`). Redeploy.
+
+## Change the password
+Run `node tools/make-admin.js <login-id>` again, replace `ADMIN_PASS_HASH` (and `SESSION_SECRET`, which signs out everyone) in the Vercel environment variables, and redeploy.
+
+## Passwords are never stored in git
+Only a salted scrypt hash lives in an environment variable on the host; the password itself is shown once by the script. `.env*` and `.data/` are git-ignored. Do not paste real passwords into the repo, issues or chat.
