@@ -113,7 +113,7 @@ const daysAgo = n => iso(new Date(Date.now() - n * 864e5));
   const ctxP = await browser.newContext({ ...devices['Pixel 7'] }); await L.stubFonts(ctxP); const pub = await ctxP.newPage(); watch(pub);
   await pub.goto(L.BASE + '/#/'); await pub.waitForSelector('#main .hero'); await pub.waitForFunction(() => /Notice|સૂચના 1/.test(document.querySelector('#main').innerText));
   const ban = await pub.evaluate(() => { const b = document.querySelector('#unoff'); return { h: b.getBoundingClientRect().height, t: b.textContent }; });
-  ok(ban.h <= 58 && /પરીક્ષણ આવૃત્તિ — આ કૉલેજની સત્તાવાર વેબસાઇટ હજી નથી/.test(ban.t) && /Testing version — not yet the college’s official website/.test(ban.t), `testing banner is shorter on the phone (${Math.round(ban.h)}px, was 88px) and keeps its full text`);
+  ok(ban.h <= 58 && /પરીક્ષણ આવૃત્તિ — આ કૉલેજની સત્તાવાર વેબસાઇટ હજી નથી/.test(ban.t) && !/Testing version/.test(ban.t), `testing banner is shorter on the phone (${Math.round(ban.h)}px, was 88px) and keeps its full text`);
   ok(await pub.locator('.hero .btn.ghost[href^="tel:"]').count() === 1 && await pub.locator('.hero a.btn').first().evaluate(e => e.getBoundingClientRect().height >= 44), 'home hero has a one-tap Call button');
   ok(await pub.locator('#main .chip.new').count() === 1, 'home: exactly one "New" chip (the notice from 2 days ago)');
   await pub.goto(L.BASE + '/#/notices'); await pub.waitForTimeout(250);

@@ -50,7 +50,7 @@ async function run(name, dev, srvShots) {
   /* more sheet */
   await page.tap('[data-act=edMore]'); await page.waitForSelector('dialog.sheet[open]');
   const sh = await page.evaluate(() => { const d = document.querySelector('dialog.sheet'), r = d.getBoundingClientRect(); return { txt: d.innerText, bottom: Math.round(r.bottom), vh: innerHeight, w: Math.round(r.width), vw: innerWidth, acts: [...d.querySelectorAll('[data-act]')].map(x => x.dataset.act) }; });
-  ok(['edView', 'edHist', 'edLogout'].every(x => sh.acts.includes(x)) && /30 દિવસ/.test(sh.txt) && /30 days/.test(sh.txt) && /Add to Home screen/.test(sh.txt) && /હોમ સ્ક્રીન પર ઉમેરો/.test(sh.txt), '⋯ sheet has View site, History, Logout, 30-day note and Add to Home screen tip');
+  ok(['edView', 'edHist', 'edLogout'].every(x => sh.acts.includes(x)) && /30 દિવસ/.test(sh.txt) && !/30 days/.test(sh.txt) && !/Add to Home screen/.test(sh.txt) && /હોમ સ્ક્રીન પર ઉમેરો/.test(sh.txt), '⋯ sheet has View site, History, Logout, 30-day note and Add to Home screen tip');
   ok(sh.bottom === sh.vh && sh.w === sh.vw, 'sheet is a full-width bottom sheet');
   a = await page.evaluate(audit); ok(!a.smallBtns.length, 'sheet: buttons >= 44px ' + a.smallBtns);
   await shot('mobile-more-sheet'); await page.tap('[data-act=closeDlg]'); await page.waitForFunction(() => !document.querySelector('#dlg[open]'));

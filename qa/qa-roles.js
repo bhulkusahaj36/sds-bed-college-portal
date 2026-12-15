@@ -7,7 +7,7 @@ const { BASE } = L;
 const { ok, done } = L.reporter();
 const { admin, prof, prof2 } = L.creds('ADMIN', 'PROF', 'PROF2');
 const SHOTS = path.join(__dirname, 'shots'); fs.mkdirSync(SHOTS, { recursive: true });
-const CONFLICT = 'બીજા કોઈએ હમણાં ફેરફાર સાચવ્યા છે / Someone else saved changes just now';
+const CONFLICT = 'બીજા કોઈએ હમણાં ફેરફાર સાચવ્યા છે';
 const NAMES = [['1', 'આરતી પટેલ', 'Aarti Patel', '2025-27', '1'], ['2', 'કેતન ઠક્કર', 'Ketan Thakkar', '2025-27', '1'], ['3', 'ફાતિમા સુમરા', 'Fatima Sumra', '2024-26', '3']];
 
 (async () => {
@@ -37,12 +37,12 @@ const NAMES = [['1', 'આરતી પટેલ', 'Aarti Patel', '2025-27', '1']
   ok(JSON.stringify(tabs) === JSON.stringify(['today', 'attendance', 'marks', 'trainees', 'me']), 'professor sees exactly 5 tabs, Today first: ' + tabs);
   ok(await p.getAttribute('[data-act=edTab][data-v=today]', 'aria-selected') === 'true', 'Today is the default tab after login');
   const tabTxt = await p.locator('.tabs').innerText();
-  ok(/આજે/.test(tabTxt) && /Today/.test(tabTxt) && /મારી પ્રોફાઇલ/.test(tabTxt) && /My profile/.test(tabTxt) && /તાલીમાર્થીઓ/.test(tabTxt) && /Trainees/.test(tabTxt) && /હાજરી/.test(tabTxt) && /Attendance/.test(tabTxt) && /ગુણ/.test(tabTxt) && /Marks/.test(tabTxt), 'tab labels are Gujarati + English');
+  ok(/આજે/.test(tabTxt) && /મારી પ્રોફાઇલ/.test(tabTxt) && /તાલીમાર્થીઓ/.test(tabTxt) && /હાજરી/.test(tabTxt) && /ગુણ/.test(tabTxt) && !/[A-Za-z]{3}/.test(tabTxt), 'tab labels are Gujarati only (default language)');
   ok(!/Notices|Events|Links|About|Faculty|Contact|Programme/.test(tabTxt), 'professor does not see the public-content tabs');
-  ok(/પ્રાધ્યાપક \/ Professor/.test(await p.textContent('#hdr')), 'header shows the role "પ્રાધ્યાપક / Professor"');
+  ok(/પ્રાધ્યાપક/.test(await p.textContent('#hdr')) && !/Professor/.test(await p.textContent('#hdr')), 'header shows the role "પ્રાધ્યાપક" (Gujarati only)');
   await tab(p, 'me');
   ok(await p.locator('[data-p^="about"],[data-p^="notices"],[data-p^="contact"]').count() === 0, 'no public-content fields in the professor page');
-  ok(/આ માહિતી વેબસાઇટના અધ્યાપકો પાના પર દેખાશે \/ This appears on the public Faculty page/.test(await p.textContent('#main')), 'profile page shows the "appears on the public Faculty page" line');
+  ok(/આ માહિતી વેબસાઇટના અધ્યાપકો પાના પર દેખાશે/.test(await p.textContent('#main')) && !/This appears on the public/.test(await p.textContent('#main')), 'profile page shows the "appears on the public Faculty page" line');
   await p.waitForTimeout(250); await clearToasts(p); await p.screenshot({ path: SHOTS + '/role-prof-tabs.png' });
   const st = await p.evaluate(async () => (await apiFetch('/api/content', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ content: {}, baseAt: 0 }) })).status);
   ok(st === 403, 'PUT /api/content made from the professor page -> 403 (got ' + st + ')');
@@ -72,10 +72,10 @@ const NAMES = [['1', 'આરતી પટેલ', 'Aarti Patel', '2025-27', '1']
   await L.loginUI(a, admin);
   const atabs = await a.locator('[data-act=edTab]').evaluateAll(els => els.map(e => e.dataset.v));
   ok(JSON.stringify(atabs) === JSON.stringify(['about', 'contact', 'faculty', 'notices', 'events', 'programme', 'results', 'links', 'trainees', 'attendance', 'marks']), 'admin sees all public tabs + Trainees, Attendance, Marks');
-  ok(/એડમિન \/ Admin/.test(await a.textContent('#hdr')), 'header shows the role "એડમિન / Admin"');
+  ok(/એડમિન/.test(await a.textContent('#hdr')) && !/Admin/.test(await a.textContent('#hdr')), 'header shows the role "એડમિન" (Gujarati only)');
   await tab(a, 'faculty');
   ok(await a.locator('[data-p="faculty.0.owner"]').count() === 1 && await a.inputValue('[data-p="faculty.0.owner"]') === prof.id.toLowerCase(), 'admin Faculty tab shows the professor entry with its login ID (owner)');
-  ok(/લૉગિન ID \(owner\)/.test(await a.textContent('#main')), 'owner field is labelled "લૉગિન ID (owner)"');
+  ok(/લૉગિન ID \(માલિક\)/.test(await a.textContent('#main')), 'owner field is labelled "લૉગિન ID (માલિક)"');
   await a.click('[data-act=edAdd][data-k=faculty]'); await a.fill('[data-p="faculty.1.name.gu"]', 'એડમિને બનાવેલ'); await a.fill('[data-p="faculty.1.name.en"]', 'Made by admin'); await a.fill('[data-p="faculty.1.owner"]', prof2.id.toUpperCase());
   await a.click('[data-act=edToggle]'); /* collapse the first card so the owner field of the second is in view */
   await a.evaluate(() => document.querySelector('[data-item="faculty.1"]').scrollIntoView({ block: 'start' })); await a.evaluate(() => window.scrollBy(0, -150)); await a.waitForTimeout(250); await clearToasts(a); await a.screenshot({ path: SHOTS + '/admin-faculty-owner.png' });
@@ -93,7 +93,7 @@ const NAMES = [['1', 'આરતી પટેલ', 'Aarti Patel', '2025-27', '1']
   /* ---------- trainees ---------- */
   await tab(p, 'trainees');
   const lock = await p.textContent('.lock');
-  ok(/ફક્ત સ્ટાફ માટે — જાહેર વેબસાઇટ પર દેખાતું નથી \/ Staff only — not shown on the public website/.test(lock), 'trainees: staff-only lock note');
+  ok(/ફક્ત સ્ટાફ માટે — જાહેર વેબસાઇટ પર દેખાતું નથી/.test(lock) && !/Staff only/.test(lock), 'trainees: staff-only lock note (Gujarati only)');
   for (const [i, [roll, gu, en, batch, sem]] of NAMES.entries()) {
     await p.click('[data-act=stAdd]'); await p.waitForSelector(`[data-p="priv.students.${i}.roll"]`);
     await p.fill(`[data-p="priv.students.${i}.roll"]`, roll); await p.fill(`[data-p="priv.students.${i}.name.gu"]`, gu); await p.fill(`[data-p="priv.students.${i}.name.en"]`, en);
@@ -159,7 +159,7 @@ const NAMES = [['1', 'આરતી પટેલ', 'Aarti Patel', '2025-27', '1']
   const sn = await p.textContent('#main'); ok(/80%/.test(sn) && /90%/.test(sn) && /verify|ચકાસો/.test(sn), 'summary notes 80% (90% internship) and "verify"');
   ok(/Days recorded|નોંધાયેલા દિવસો/.test(sn) && /: 2\b/.test(sn.replace(/\s+/g, ' ')), 'summary shows 2 days recorded');
   const [dl] = await Promise.all([p.waitForEvent('download'), p.click('[data-act=attCsv]')]);
-  const csv = fs.readFileSync(await dl.path(), 'utf8'); ok(/Percent/.test(csv) && /કેતન ઠક્કર/.test(csv) && /,50,YES/.test(csv) && /,100,/.test(csv) && csv.charCodeAt(0) === 0xFEFF, 'CSV export of the summary (' + dl.suggestedFilename() + ')');
+  const csv = fs.readFileSync(await dl.path(), 'utf8'); ok(/ટકા/.test(csv) && !/Percent/.test(csv) && /કેતન ઠક્કર/.test(csv) && /,50,હા/.test(csv) && /,100,/.test(csv) && csv.charCodeAt(0) === 0xFEFF, 'CSV export of the summary (' + dl.suggestedFilename() + ')');
   await aud(p, 'attendance summary'); await p.click('[data-act=attSumT]');
 
   /* ---------- marks ---------- */
@@ -190,7 +190,7 @@ const NAMES = [['1', 'આરતી પટેલ', 'Aarti Patel', '2025-27', '1']
   t = await save(p); ok(/Saved|સાચવ્યું/.test(t), 'corrected marks saved: ' + t);
   pv = await priv(prof); ok(pv.content.exams.length === 1 && pv.content.exams[0].max === 20 && Object.values(pv.content.exams[0].marks).sort((x, y) => x - y).join() === '9,12.5,18', 'server has the exam with marks 9, 12.5, 18');
   const [dm] = await Promise.all([p.waitForEvent('download'), p.click('[data-act=mkCsv]')]);
-  const mc = fs.readFileSync(await dm.path(), 'utf8'); ok(/Average,13\.17/.test(mc) && /Highest,18/.test(mc) && /Lowest,9/.test(mc) && /આરતી પટેલ/.test(mc), 'marks CSV export has trainees and stats (' + dm.suggestedFilename() + ')');
+  const mc = fs.readFileSync(await dm.path(), 'utf8'); ok(/સરેરાશ,13\.17/.test(mc) && /સૌથી વધુ,18/.test(mc) && /સૌથી ઓછા,9/.test(mc) && /આરતી પટેલ/.test(mc), 'marks CSV export has trainees and stats (' + dm.suggestedFilename() + ')');
   await p.click('[data-act=exNewT]'); await p.fill('#ex_en', 'Temp exam'); await p.fill('#ex_max', '10'); await p.click('form[data-form=newExam] button[type=submit]'); await p.waitForSelector('#examsel');
   ok(await p.locator('#examsel option').count() === 2, 'second exam created');
   await openEx(); await p.click('[data-act=exDel]'); ok(await p.locator('#examsel option').count() === 1 && await p.locator('.toast.undo').count() === 1, 'delete exam without marks: removed at once with an Undo toast');
