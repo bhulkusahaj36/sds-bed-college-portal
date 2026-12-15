@@ -51,6 +51,11 @@ const rerender = () => { const y = window.scrollY; render(); window.scrollTo(0, 
 const seg = (opts, cur, act, lab) => `<span class="seg" role="group" aria-label="${esc(lab)}">${opts.map(([v, t]) => `<button type="button" data-act="${act}" data-v="${v}" aria-pressed="${cur === v}">${t}</button>`).join('')}</span>`;
 function monogram(sz = 40) { return `<svg class="mono" width="${sz}" height="${sz}" viewBox="0 0 48 48" role="img" aria-label="SDS monogram"><circle cx="24" cy="24" r="22" fill="#fff" stroke="#e58e26" stroke-width="2"/><circle cx="24" cy="24" r="18" fill="none" stroke="#0e5a62" stroke-width="1" stroke-dasharray="1.5 2.5"/><text x="24" y="29" text-anchor="middle" font-family="Georgia,serif" font-weight="700" font-size="14" fill="#0e5a62">SDS</text></svg>`; }
 function renderHeader() {
+  if (route().path === 'editor') {
+    $('#unoff').innerHTML = '<b>પરીક્ષણ આવૃત્તિ · Testing</b>';
+    $('#hdr').innerHTML = `<a class="brand" href="#/" aria-label="${L('સાઇટ પર જાઓ', 'Go to the site')}">${monogram(34)}<span><span class="t">${L('એસ.ડી.એસ. કૉલેજ', 'SDS College')}</span></span></a><div class="hctl">${seg([['gu', 'ગુજ'], ['en', 'EN']], SES.lang, 'lang', 'Language')}</div>`;
+    return;
+  }
   $('#unoff').innerHTML = `<b>પરીક્ષણ આવૃત્તિ — આ કૉલેજની સત્તાવાર વેબસાઇટ હજી નથી; માહિતી અધૂરી હોઈ શકે</b> / <b>Testing version — not yet the college’s official website; information may be incomplete</b> · <a href="${OFFICIAL}" target="_blank" rel="noopener noreferrer">${L('સત્તાવાર વેબસાઇટ', 'Official website')}</a>`;
   $('#hdr').innerHTML = `<a class="brand" href="#/">${monogram(42)}<span><span class="t">${L('શ્રી એસ. ડી. શેઠિયા બી.એડ. કૉલેજ', 'Shree S. D. Shethia College of Education')}</span><span class="s">${L('મુન્દ્રા · કચ્છ', 'Mundra · Kachchh')}</span></span></a>
   <div class="hctl">${seg([['gu', 'ગુજ'], ['en', 'EN']], SES.lang, 'lang', 'Language')}${seg([['s', 'અ'], ['m', 'અ+'], ['l', 'અ++']], SES.ts, 'ts', L('અક્ષર કદ', 'Text size'))}
@@ -78,7 +83,7 @@ function toast(msg, kind = '') {
 }
 let dlgOnClose = null;
 function openDlg(title, body, foot = '', opts = {}) {
-  const d = $('#dlg'); d.className = opts.wide ? 'wide' : '';
+  const d = $('#dlg'); d.className = (opts.wide ? 'wide ' : '') + (opts.sheet ? 'sheet' : '');
   d.innerHTML = (title ? `<div class="dlg-h"><h2 id="dlgt">${title}</h2><button class="ibtn" data-act="closeDlg" aria-label="${L('બંધ કરો', 'Close')}">${icon('x')}</button></div>` : '') + `<div class="dlg-b">${body}</div>` + (foot ? `<div class="dlg-f">${foot}</div>` : '');
   if (title) d.setAttribute('aria-labelledby', 'dlgt'); dlgOnClose = opts.onClose || null; if (!d.open) d.showModal();
   const f = d.querySelector('.dlg-f .btn.pri,.dlg-f .btn,.dlg-b button,.dlg-b a'); if (f) f.focus();

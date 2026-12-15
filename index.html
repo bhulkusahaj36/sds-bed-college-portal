@@ -2,10 +2,16 @@
 <html lang="gu">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=resizes-content">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self' 'unsafe-inline' data:; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="theme-color" content="#0e5a62">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="SDS">
 <title>શ્રી એસ. ડી. શેઠિયા બી.એડ. કૉલેજ, મુન્દ્રા · પરીક્ષણ આવૃત્તિ</title>
 <meta name="robots" content="noindex,nofollow">
 <meta name="description" content="Shree S. D. Shethia College of Education, Mundra (Kachchh) - testing version, not yet the college's official website; information may be incomplete">
@@ -86,27 +92,74 @@ html[data-saver=on] .deco{display:none!important}
 .ed label{display:block;font-weight:700;font-size:1.02rem;margin-bottom:4px}
 .ed input,.ed textarea,.ed select{font-size:1.06rem;min-height:48px;padding:10px 12px}
 .ed textarea{min-height:110px;line-height:1.5}
-.ed input[type=checkbox]{width:24px;height:24px;min-height:0;flex:none}
-.ed .btn{font-size:1rem;min-height:46px;padding:8px 16px}.ed .btn.sm{min-height:40px;font-size:.92rem}
-.ed .check{display:flex;gap:10px;align-items:center;font-weight:600}.lab{margin-bottom:6px;font-size:1.05rem;color:var(--teal2)}
+.ed input[type=checkbox]{width:28px;height:28px;min-height:0;flex:none}
+.ed .btn{font-size:1rem;min-height:46px;padding:8px 16px}.ed .btn.sm{font-size:.92rem}
+.ed .check{display:flex;gap:12px;align-items:center;font-weight:600;min-height:48px}.lab{margin-bottom:6px;font-size:1.05rem;color:var(--teal2)}
 .bi{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:14px}.bi>div{min-width:0}
 @media(max-width:700px){.bi{grid-template-columns:1fr}}
-.tabs{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 14px}
-.tabs button{border:1px solid var(--line);background:#fff;color:var(--ink);border-radius:999px;padding:9px 16px;font:600 1rem var(--sans);cursor:pointer;min-height:44px}
-.tabs button[aria-selected=true]{background:var(--teal);color:#fff;border-color:var(--teal)}
-.item{border:1px solid var(--line);border-left:5px solid var(--teal);border-radius:var(--r);background:#fff;padding:14px;margin:0 0 14px}
-.item .ih{display:flex;gap:8px;align-items:center;flex-wrap:wrap;justify-content:space-between;margin-bottom:10px;font-weight:700;font-family:var(--serif);color:var(--teal2)}
-.item .ibt{display:flex;gap:6px;flex-wrap:wrap}
-.edbar{position:sticky;bottom:0;z-index:20;background:#fff;border-top:3px solid var(--teal);padding:10px 12px;display:flex;gap:8px;flex-wrap:wrap;align-items:center;box-shadow:0 -4px 14px #0002;margin:16px -16px -16px}
-@media(min-width:900px){.edbar{margin:16px -28px -24px;padding:10px 28px}}
-.edbar .sp{flex:1 1 auto}
 .dirty{color:var(--warn);font-weight:700}.saved{color:var(--ok);font-weight:700}
 .alert{border:1px solid #e3b7b1;background:#fdecea;color:#7a1f16;border-radius:10px;padding:10px 14px;margin:0 0 12px;font-weight:600}
 .pw{display:flex;gap:6px}.pw input{flex:1 1 auto;min-width:0}.pw .btn{flex:none}
-body.ed-on .toasts{bottom:84px}
 .hist{list-style:none;margin:0;padding:0}.hist li{display:flex;gap:10px;justify-content:space-between;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
 .ferr{font-size:.92rem}
-@media(max-width:600px){.edbar{display:grid;grid-template-columns:1fr 1fr;gap:6px;padding:8px 10px}.edbar .sp{display:none}.edbar #edstate{order:-1;grid-column:1/-1;font-size:.85rem}.ed .edbar .btn{font-size:.82rem;padding:6px 8px;min-height:42px;justify-content:center}body.ed-on .toasts{bottom:170px}}
+
+/* ===== mobile-first: tap sizes, 16px inputs ===== */
+input,select,textarea{font-size:max(16px,1rem);min-height:44px}
+input[type=checkbox],input[type=radio]{min-height:0}
+.ibtn{min-width:44px;min-height:44px;display:inline-flex;align-items:center;justify-content:center}
+@media(max-width:900px),(pointer:coarse){.btn,.btn.sm,.seg button{min-height:44px;min-width:44px;justify-content:center}.seg button{padding:4px 12px;font-size:.9rem}.side a{min-height:44px}.foot a,.stafflink{display:inline-flex;align-items:center;min-height:44px}.linkbtn{min-height:44px}}
+.hdr .btn.sm{padding:3px 12px}
+.ed p>a,.ed .back{display:inline-block;padding:12px 0}
+/* ===== editor (mobile first) ===== */
+.ed details.help{background:var(--tint);border-radius:10px;padding:0 14px;margin:0 0 12px}.ed details.help summary{min-height:44px;display:flex;align-items:center;gap:6px;cursor:pointer;font-weight:600;font-size:.98rem}.ed details.help p{margin:0 0 10px;font-size:.98rem}
+html{scroll-padding-top:12px;scroll-padding-bottom:96px}
+body.ed-on{padding-bottom:calc(72px + env(safe-area-inset-bottom))}
+body.ed-on #side,body.ed-on .ajrakh,body.ed-on #foot{display:none}
+body.ed-on .shell{display:block}
+body.ed-on .unoff{padding:3px 12px;font-size:.8rem;line-height:1.3}
+body.ed-on .hdr{padding:4px 12px;flex-wrap:nowrap;gap:8px}
+body.ed-on .brand{flex:1 1 auto;min-height:44px}body.ed-on .brand .t{font-size:.95rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+body.ed-on main{padding:12px 14px}
+.ed h1{font-size:1.15rem;margin-bottom:.4em}button,a{-webkit-tap-highlight-color:transparent}.item .ih:active{background:var(--tint)}.ed .rogan{display:none}
+.tabs{position:relative;display:flex;gap:8px;flex-wrap:nowrap;overflow-x:auto;margin:0 -14px 12px;padding:2px 14px 6px;scrollbar-width:none;-webkit-overflow-scrolling:touch;scroll-snap-type:x proximity}
+.tabs::-webkit-scrollbar{display:none}
+.tabs button{flex:none;scroll-snap-align:center;border:1px solid var(--line);background:#fff;color:var(--ink);border-radius:999px;padding:4px 16px;font:600 1rem/1.15 var(--sans);cursor:pointer;min-height:48px;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.tabs button small{font-size:.72rem;font-weight:400;opacity:.8}
+.tabs button[aria-selected=true]{background:var(--teal);color:#fff;border-color:var(--teal)}
+.ed h2.sec{font-size:1.2rem}
+.item{border:1px solid var(--line);border-left:5px solid var(--teal);border-radius:var(--r);background:#fff;margin:0 0 12px;overflow:hidden}
+.item .ih{all:unset;box-sizing:border-box;display:flex;align-items:center;gap:10px;width:100%;min-height:56px;padding:8px 12px;cursor:pointer;font-weight:700;font-family:var(--serif);color:var(--teal2);font-size:1.05rem}
+.item .ih:focus-visible{outline:3px solid var(--saf);outline-offset:-3px}
+.item .ih .tt{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.item .ih .tt small{display:block;font:400 .78rem var(--sans);color:var(--muted)}
+.item .ih svg{transition:transform .15s}.item[data-open=true] .ih svg{transform:rotate(180deg)}
+.item .ib{padding:0 12px 12px;border-top:1px solid var(--line)}.item[data-open=false] .ib{display:none}
+.item .ibt{display:flex;gap:8px;flex-wrap:wrap;padding:10px 0 12px}
+.item .ibt .btn{flex:1 1 auto;font-size:.95rem;padding:6px 10px}
+.ed textarea{overflow:hidden;resize:none}
+.edbar{position:fixed;left:0;right:0;bottom:0;z-index:40;background:#fff;border-top:3px solid var(--teal);padding:5px 10px calc(5px + env(safe-area-inset-bottom));display:flex;gap:8px;align-items:center;box-shadow:0 -4px 14px #0002;min-height:56px;transform:translateY(calc(-1 * var(--kb,0px)))}
+.edbar .btn{min-height:46px}
+.edbar .save{flex:1 1 auto;display:flex;flex-direction:row;align-items:center;justify-content:center;gap:10px;font-size:1.1rem;padding:2px 12px;line-height:1.15;text-align:left}
+.edbar .save .sl{display:flex;flex-direction:column;align-items:flex-start;min-width:0}
+.edbar .save #edstate{font-size:.74rem;font-weight:500;opacity:.95;display:flex;align-items:center;gap:5px}
+.edbar .dot{width:10px;height:10px;border-radius:50%;background:#ffb43a;flex:none;box-shadow:0 0 0 2px #fff6}
+.edbar .dot.ok{background:#8be0b0}
+.edbar .more{flex:none;width:56px;font-size:1.5rem;line-height:1;padding:0}
+.dirty{color:var(--warn);font-weight:700}.saved{color:var(--ok);font-weight:700}
+.edbar .save .dirty,.edbar .save .saved{color:inherit;font-weight:500}
+@media(min-width:700px){.edbar{padding-left:max(10px,calc(50% - 350px));padding-right:max(10px,calc(50% - 350px))}.ed{max-width:760px;margin:0 auto}}
+.alert{border:1px solid #e3b7b1;background:#fdecea;color:#7a1f16;border-radius:10px;padding:10px 14px;margin:0 0 12px;font-weight:600}
+.pw{display:flex;gap:6px}.pw input{flex:1 1 auto;min-width:0}.pw .btn{flex:none}
+.lerr:not(:empty){font-size:1.25rem;line-height:1.4;font-weight:700;color:#7a1f16;background:#fdecea;border:2px solid #e3b7b1;border-radius:10px;padding:12px 14px;margin:0 0 12px}
+.ed .btn.block{min-height:54px;font-size:1.15rem}
+/* toasts sit at the top while editing: never over the fields being typed in or the Save bar */
+body.ed-on .toasts{bottom:auto;top:8px}
+dialog.sheet{margin:auto 0 0;top:auto;bottom:0;left:0;right:0;width:100%;max-width:100%;max-height:85vh;border-radius:18px 18px 0 0;padding-bottom:env(safe-area-inset-bottom)}
+dialog.sheet .dlg-b{display:grid;gap:10px}
+dialog.sheet .btn{justify-content:flex-start;font-size:1.05rem;min-height:52px;width:100%}
+dialog.sheet .tip{background:var(--tint);border-radius:10px;padding:10px 14px;font-size:.95rem}
+dialog.sheet .tip ol{margin:4px 0 0;padding-left:1.3em}
+.hist li{min-height:52px}
 </style>
 </head>
 <body>
@@ -170,6 +223,11 @@ const rerender = () => { const y = window.scrollY; render(); window.scrollTo(0, 
 const seg = (opts, cur, act, lab) => `<span class="seg" role="group" aria-label="${esc(lab)}">${opts.map(([v, t]) => `<button type="button" data-act="${act}" data-v="${v}" aria-pressed="${cur === v}">${t}</button>`).join('')}</span>`;
 function monogram(sz = 40) { return `<svg class="mono" width="${sz}" height="${sz}" viewBox="0 0 48 48" role="img" aria-label="SDS monogram"><circle cx="24" cy="24" r="22" fill="#fff" stroke="#e58e26" stroke-width="2"/><circle cx="24" cy="24" r="18" fill="none" stroke="#0e5a62" stroke-width="1" stroke-dasharray="1.5 2.5"/><text x="24" y="29" text-anchor="middle" font-family="Georgia,serif" font-weight="700" font-size="14" fill="#0e5a62">SDS</text></svg>`; }
 function renderHeader() {
+  if (route().path === 'editor') {
+    $('#unoff').innerHTML = '<b>પરીક્ષણ આવૃત્તિ · Testing</b>';
+    $('#hdr').innerHTML = `<a class="brand" href="#/" aria-label="${L('સાઇટ પર જાઓ', 'Go to the site')}">${monogram(34)}<span><span class="t">${L('એસ.ડી.એસ. કૉલેજ', 'SDS College')}</span></span></a><div class="hctl">${seg([['gu', 'ગુજ'], ['en', 'EN']], SES.lang, 'lang', 'Language')}</div>`;
+    return;
+  }
   $('#unoff').innerHTML = `<b>પરીક્ષણ આવૃત્તિ — આ કૉલેજની સત્તાવાર વેબસાઇટ હજી નથી; માહિતી અધૂરી હોઈ શકે</b> / <b>Testing version — not yet the college’s official website; information may be incomplete</b> · <a href="${OFFICIAL}" target="_blank" rel="noopener noreferrer">${L('સત્તાવાર વેબસાઇટ', 'Official website')}</a>`;
   $('#hdr').innerHTML = `<a class="brand" href="#/">${monogram(42)}<span><span class="t">${L('શ્રી એસ. ડી. શેઠિયા બી.એડ. કૉલેજ', 'Shree S. D. Shethia College of Education')}</span><span class="s">${L('મુન્દ્રા · કચ્છ', 'Mundra · Kachchh')}</span></span></a>
   <div class="hctl">${seg([['gu', 'ગુજ'], ['en', 'EN']], SES.lang, 'lang', 'Language')}${seg([['s', 'અ'], ['m', 'અ+'], ['l', 'અ++']], SES.ts, 'ts', L('અક્ષર કદ', 'Text size'))}
@@ -197,7 +255,7 @@ function toast(msg, kind = '') {
 }
 let dlgOnClose = null;
 function openDlg(title, body, foot = '', opts = {}) {
-  const d = $('#dlg'); d.className = opts.wide ? 'wide' : '';
+  const d = $('#dlg'); d.className = (opts.wide ? 'wide ' : '') + (opts.sheet ? 'sheet' : '');
   d.innerHTML = (title ? `<div class="dlg-h"><h2 id="dlgt">${title}</h2><button class="ibtn" data-act="closeDlg" aria-label="${L('બંધ કરો', 'Close')}">${icon('x')}</button></div>` : '') + `<div class="dlg-b">${body}</div>` + (foot ? `<div class="dlg-f">${foot}</div>` : '');
   if (title) d.setAttribute('aria-labelledby', 'dlgt'); dlgOnClose = opts.onClose || null; if (!d.open) d.showModal();
   const f = d.querySelector('.dlg-f .btn.pri,.dlg-f .btn,.dlg-b button,.dlg-b a'); if (f) f.focus();
@@ -345,7 +403,7 @@ const SCENES = {
 };
 const sceneArt = (k, bg) => `<svg viewBox="0 0 240 130" role="img" aria-label="${esc(k)}"><rect width="240" height="130" fill="${bg}"/>${SCENES[k]}</svg>`;
 /* ===== EDITOR (#/editor): staff login + content forms. Talks only to /api/*; no secrets in the client. ===== */
-const ED = { stage: 'init', user: null, data: null, orig: '', tab: 'about', dirty: false, expired: false, busy: false, booting: false, offline: false, focus: null, bypass: false };
+const ED = { stage: 'init', user: null, data: null, orig: '', tab: 'about', dirty: false, expired: false, busy: false, booting: false, offline: false, focus: null, bypass: false, cs: new WeakMap() };
 const B = (g, e) => `${g} / ${e}`;
 const TABS = [['about', 'કૉલેજ વિશે', 'About'], ['contact', 'સંપર્ક', 'Contact'], ['faculty', 'અધ્યાપકો', 'Faculty'], ['notices', 'સૂચનાઓ', 'Notices'], ['events', 'કાર્યક્રમો', 'Events'], ['programme', 'અભ્યાસક્રમ', 'Programme'], ['results', 'પરિણામ', 'Results'], ['links', 'ઉપયોગી કડીઓ', 'Links']];
 const NEWITEM = {
@@ -373,40 +431,51 @@ const getp = p => p.split('.').reduce((o, k) => o == null ? o : o[k], ED.data);
 function setp(p, v) { const ks = p.split('.'), last = ks.pop(); ks.reduce((o, k) => o[k], ED.data)[last] = v; }
 function edMark() {
   ED.dirty = !!ED.data && JSON.stringify(ED.data) !== ED.orig;
-  const s = $('#edstate'); if (s) s.innerHTML = ED.dirty ? `<span class="dirty">● ${B('ફેરફારો સાચવ્યા નથી', 'Unsaved changes')}</span>` : `<span class="saved">✓ ${B('બધું સાચવેલું છે', 'All saved')}</span>`;
+  const s = $('#edstate'); if (s) s.innerHTML = ED.dirty ? `<i class="dot" aria-hidden="true"></i><span class="dirty">${B('ફેરફારો સાચવ્યા નથી', 'Unsaved changes')}</span>` : `<i class="dot ok" aria-hidden="true"></i><span class="saved">${B('બધું સાચવેલું છે', 'All saved')}</span>`;
 }
 function edInput(el) {
   if (ED.stage !== 'edit' || !ED.data) return;
   const p = el.dataset.p; if (!p) return;
   setp(p, el.type === 'checkbox' ? el.checked : el.value); edMark();
   const e = $('[data-err-for="' + p + '"]'); if (e) e.textContent = '';
+  if (el.tagName === 'TEXTAREA') grow(el);
+  const m = p.match(/^(\w+)\.(\d+)\.(?:title|name|year|label)/); if (m) { const t = $(`[data-item="${m[1]}.${m[2]}"] .tt b`); if (t) t.textContent = itemPrev(m[1], +m[2]); }
 }
+/* textareas grow as you type */
+function grow(t) { if (!t.offsetParent) return; t.style.height = 'auto'; t.style.height = (t.scrollHeight + 2) + 'px'; }
+const growAll = (r = document) => $$('textarea', r).forEach(grow);
+const isOpen = (it, arr) => ED.cs.has(it) ? ED.cs.get(it) : arr.length === 1;
+const itemPrev = (k, i) => { const it = ED.data[k][i]; return String(T(it.title) || T(it.name) || it.year || T(it.label) || '').slice(0, 60) || B('નામ વગર', 'Untitled'); };
+function openFor(p) { const m = String(p).match(/^(\w+)\.(\d+)\./); if (m && ED.data[m[1]] && ED.data[m[1]][+m[2]]) ED.cs.set(ED.data[m[1]][+m[2]], true); }
 let eidN = 0;
 function ctl(p, o) {
   const id = 'e' + (++eidN), v = getp(p), mx = o.max ? ` maxlength="${o.max}"` : '';
-  if (o.area) return `<textarea id="${id}" data-p="${p}" rows="${o.rows || 4}"${mx}>${esc(v)}</textarea>`;
-  return `<input id="${id}" data-p="${p}" type="${o.type || 'text'}" value="${esc(v)}"${mx}${o.mode ? ` inputmode="${o.mode}"` : ''}${o.ph ? ` placeholder="${esc(o.ph)}"` : ''}>`;
+  const lg = /\.gu$/.test(p) ? ' lang="gu" autocapitalize="none" spellcheck="false"' : /\.en$/.test(p) ? ' lang="en" autocapitalize="sentences"' : '';
+  if (o.area) return `<textarea id="${id}" data-p="${p}" rows="${o.rows || 4}"${mx} autocomplete="off"${lg}>${esc(v)}</textarea>`;
+  const t = o.type || 'text', mode = o.mode || (t === 'url' ? 'url' : t === 'email' ? 'email' : t === 'tel' ? 'tel' : '');
+  return `<input id="${id}" data-p="${p}" type="${t}" value="${esc(v)}"${mx}${mode ? ` inputmode="${mode}"` : ''} enterkeyhint="next" autocomplete="off"${t === 'url' || t === 'email' ? ' autocapitalize="none" autocorrect="off" spellcheck="false"' : lg}${o.ph ? ` placeholder="${esc(o.ph)}"` : ''}>`;
 }
 /* bilingual field: Gujarati and English boxes side by side (stacked on mobile) */
 const bi = (p, label, o = {}) => `<div class="f"><div class="lab"><b>${label}</b></div><div class="bi"><div><label>ગુજરાતી (Gujarati)</label>${ctl(p + '.gu', o)}</div><div><label>English (અંગ્રેજી)</label>${ctl(p + '.en', o)}</div></div></div>`;
 const one = (p, label, o = {}) => `<div class="f"><label>${label}</label>${o.hint ? `<p class="small muted" style="margin:0 0 4px">${o.hint}</p>` : ''}${ctl(p, o)}<div class="ferr" data-err-for="${p}" role="alert"></div></div>`;
-const help = (g, e) => `<p class="help">${g}<br><span class="muted">${e}</span></p>`;
+const help = (g, e) => `<details class="help"><summary>${icon('info')} ${B('મદદ', 'Help')}</summary><p>${g}<br><span class="muted">${e}</span></p></details>`;
 function listSec(k, fields) {
   const arr = ED.data[k], nm = ITEMNAME[k];
   return arr.map((it, i) => {
-    const pv = String(T(it.title) || T(it.name) || it.year || T(it.label) || '').slice(0, 60);
-    return `<div class="item" data-item="${k}.${i}"><div class="ih"><span>${nm[0]} / ${nm[1]} ${i + 1}${pv ? ' · ' + esc(pv) : ''}</span><span class="ibt">
-    <button type="button" class="btn sm" data-act="edMove" data-k="${k}" data-i="${i}" data-d="-1" ${i === 0 ? 'disabled' : ''} aria-label="${B('ઉપર ખસેડો', 'Move up')}">${icon('up')} ${B('ઉપર', 'Up')}</button>
-    <button type="button" class="btn sm" data-act="edMove" data-k="${k}" data-i="${i}" data-d="1" ${i === arr.length - 1 ? 'disabled' : ''} aria-label="${B('નીચે ખસેડો', 'Move down')}">${icon('down')} ${B('નીચે', 'Down')}</button>
-    <button type="button" class="btn sm danger" data-act="edDel" data-k="${k}" data-i="${i}" aria-label="${B('કાઢી નાખો', 'Delete')}">${icon('trash')} ${B('કાઢી નાખો', 'Delete')}</button></span></div>${fields(`${k}.${i}`, it)}</div>`;
-  }).join('') + (arr.length >= MAXN[k] ? `<p class="muted">${B('મહત્તમ સંખ્યા પહોંચી ગઈ', 'Maximum number reached')} (${MAXN[k]})</p>` : `<button type="button" class="btn pri" data-act="edAdd" data-k="${k}">${icon('plus')} ${B('ઉમેરો', 'Add')}: ${nm[0]} / ${nm[1]}</button>`) + (arr.length ? '' : `<p class="muted mt">${B('હજી કંઈ ઉમેર્યું નથી', 'Nothing added yet')}</p>`);
+    const op = isOpen(it, arr);
+    return `<div class="item" data-item="${k}.${i}" data-open="${op}"><button type="button" class="ih" data-act="edToggle" aria-expanded="${op}" aria-controls="ib-${k}-${i}"><span class="tt"><b>${esc(itemPrev(k, i))}</b><small>${nm[0]} / ${nm[1]} ${i + 1}</small></span>${icon('down')}</button>
+    <div class="ib" id="ib-${k}-${i}"><div class="ibt">
+    <button type="button" class="btn sm" data-act="edMove" data-k="${k}" data-i="${i}" data-d="-1" ${i === 0 ? 'disabled' : ''}>${icon('up')} ${B('ઉપર', 'Up')}</button>
+    <button type="button" class="btn sm" data-act="edMove" data-k="${k}" data-i="${i}" data-d="1" ${i === arr.length - 1 ? 'disabled' : ''}>${icon('down')} ${B('નીચે', 'Down')}</button>
+    <button type="button" class="btn sm danger" data-act="edDel" data-k="${k}" data-i="${i}">${icon('trash')} ${B('કાઢી નાખો', 'Delete')}</button></div>${fields(`${k}.${i}`, it)}</div></div>`;
+  }).join('') + (arr.length >= MAXN[k] ? `<p class="muted">${B('મહત્તમ સંખ્યા પહોંચી ગઈ', 'Maximum number reached')} (${MAXN[k]})</p>` : `<button type="button" class="btn pri block" data-act="edAdd" data-k="${k}">${icon('plus')} ${B('ઉમેરો', 'Add')}: ${nm[0]} / ${nm[1]}</button>`) + (arr.length ? '' : `<p class="muted mt">${B('હજી કંઈ ઉમેર્યું નથી', 'Nothing added yet')}</p>`);
 }
 const dateF = p => one(p, B('તારીખ', 'Date'), { type: 'date', max: 10 });
 const SEC = {
   about: () => help('કૉલેજનો પરિચય અને આચાર્યનો સંદેશ લખો. ગુજરાતી અને અંગ્રેજી બંને ભરો; એક ખાલી હશે તો બીજી ભાષા દેખાશે.', 'Write the college introduction and the Principal’s message. Fill both languages; if one is empty the other is shown.') +
     bi('about.intro', B('કૉલેજ પરિચય', 'About the college'), { area: 1, rows: 7, max: 4000 }) + bi('about.principalMsg', B('આચાર્યનો સંદેશ', 'Principal’s message'), { area: 1, rows: 7, max: 4000 }),
   contact: () => help('સરનામું, ફોન, ઇમેઇલ, સમય અને નકશાની લિંક. ખાલી છોડેલી વિગત સાઇટ પર દેખાશે નહીં (સરનામું ખાલી હોય તો જૂનું સરનામું દેખાશે).', 'Address, phone, email, hours and a map link. Anything left empty is not shown (an empty address keeps the built-in one).') +
-    bi('contact.address', B('સરનામું', 'Address'), { area: 1, rows: 3, max: 400 }) + one('contact.phone', B('ફોન', 'Phone'), { type: 'tel', max: 60, ph: '+91 …' }) + one('contact.email', B('ઇમેઇલ', 'Email'), { max: 120, mode: 'email', ph: 'name@example.com' }) +
+    bi('contact.address', B('સરનામું', 'Address'), { area: 1, rows: 3, max: 400 }) + one('contact.phone', B('ફોન', 'Phone'), { type: 'tel', max: 60, ph: '+91 …' }) + one('contact.email', B('ઇમેઇલ', 'Email'), { type: 'email', max: 120, ph: 'name@example.com' }) +
     bi('contact.hours', B('સમય', 'Office hours'), { max: 200 }) + one('contact.mapUrl', B('નકશાની લિંક', 'Map link'), { type: 'url', max: 400, ph: 'https://…', hint: B('https:// થી શરૂ થવી જોઈએ', 'must start with https://') }),
   faculty: () => help('દરેક અધ્યાપક માટે “ઉમેરો” દબાવો. ઉપર/નીચે બટનથી ક્રમ બદલો. છેલ્લે “સાચવો” દબાવવાનું ભૂલશો નહીં.', 'Press “Add” for each faculty member. Use Up/Down to change the order. Remember to press Save at the end.') +
     listSec('faculty', p => bi(p + '.name', B('નામ', 'Name'), { max: 120 }) + bi(p + '.role', B('હોદ્દો', 'Designation'), { max: 120 }) + bi(p + '.qual', B('લાયકાત', 'Qualification'), { max: 300 }) + bi(p + '.subjects', B('વિષયો', 'Subjects'), { max: 300 }) + bi(p + '.exp', B('અનુભવ', 'Experience'), { max: 120 }) + bi(p + '.bio', B('ટૂંકો પરિચય', 'Short bio'), { area: 1, rows: 3, max: 1500 })),
@@ -423,26 +492,29 @@ const SEC = {
 };
 const eyeBtn = () => `<button type="button" class="btn" data-act="pwEye" aria-pressed="false" aria-label="${B('પાસવર્ડ બતાવો', 'Show password')}" title="${B('પાસવર્ડ બતાવો / છુપાવો', 'Show / hide password')}">${icon('eye')}</button>`;
 const loginForm = () => `<form data-form="login" class="card ed" style="max-width:520px" novalidate>
-  <div class="f"><label for="lid">${B('લૉગિન ID', 'Login ID')}</label><input id="lid" name="id" autocomplete="username" autocapitalize="off" spellcheck="false"></div>
-  <div class="f"><label for="lpw">${B('પાસવર્ડ', 'Password')}</label><div class="pw"><input id="lpw" name="password" type="password" autocomplete="current-password">${eyeBtn()}</div></div>
-  <div id="lerr" class="ferr" role="alert" aria-live="assertive"></div>
+  <div class="f"><label for="lid">${B('લૉગિન ID', 'Login ID')}</label><input id="lid" name="username" type="text" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" enterkeyhint="next"></div>
+  <div class="f"><label for="lpw">${B('પાસવર્ડ', 'Password')}</label><div class="pw"><input id="lpw" name="password" type="password" autocomplete="current-password" autocapitalize="none" autocorrect="off" enterkeyhint="go">${eyeBtn()}</div></div>
+  <div id="lerr" class="ferr lerr" role="alert" aria-live="assertive"></div>
   <button class="btn pri block" type="submit" id="lbtn">${icon('lock')} ${B('લૉગિન', 'Log in')}</button></form>`;
 V.editor = () => {
   if (ED.stage === 'init') return `<div class="ed"><p class="muted">${B('તપાસી રહ્યા છીએ…', 'Checking…')}</p></div>`;
   if (ED.stage === 'login') return `<div class="ed">${h1(B('સ્ટાફ લૉગિન', 'Staff login'))}<p class="help">${B('આ ફક્ત કૉલેજના અધિકૃત સ્ટાફ માટે છે.', 'This page is only for authorised college staff.')}</p>${ED.offline ? `<div class="alert">${B('સર્વર સાથે જોડાઈ શકાતું નથી — સાઇટ સર્વર પરથી ખોલો (ફાઇલ તરીકે નહીં).', 'Cannot reach the server — open the site from the server (not as a local file).')}</div>` : ''}${loginForm()}<p><a href="#/">← ${B('સાઇટ પર પાછા', 'Back to the site')}</a></p></div>`;
   const tab = TABS.find(t => t[0] === ED.tab) || TABS[0];
-  return `<div class="ed">${h1(B('સાઇટની માહિતી સંપાદિત કરો', 'Edit site content'))}<p class="small muted">${B('લૉગિન', 'Logged in as')}: <b>${esc(ED.user || '—')}</b></p>
+  return `<div class="ed">${h1(B('સાઇટની માહિતી સંપાદિત કરો', 'Edit site content'))}
   ${ED.expired ? `<div class="alert" role="alert">${B('સત્ર પૂરું થયું — ફરી લૉગિન કરો. તમે લખેલી માહિતી સલામત છે.', 'Session expired — log in again. What you typed is kept.')}</div>${loginForm()}` : ''}
-  <div class="tabs" role="tablist" aria-label="${B('વિભાગો', 'Sections')}">${TABS.map(t => `<button type="button" role="tab" data-act="edTab" data-v="${t[0]}" aria-selected="${t[0] === tab[0]}">${t[1]} / ${t[2]}</button>`).join('')}</div>
-  <h2>${tab[1]} / ${tab[2]}</h2>${SEC[tab[0]]()}
-  <div class="edbar"><button type="button" class="btn pri" data-act="edSave" id="edsave">${icon('save')} ${B('સાચવો', 'Save')}</button><button type="button" class="btn" data-act="edView">${icon('ext')} ${B('પૂર્વદર્શન', 'View site')}</button><button type="button" class="btn" data-act="edHist">${icon('clockback')} ${B('ઇતિહાસ', 'History')}</button><button type="button" class="btn ghost" data-act="edLogout">${icon('out')} ${B('લૉગઆઉટ', 'Logout')}</button><span class="sp"></span><span id="edstate" aria-live="polite"></span></div></div>`;
+  <div class="tabs" role="tablist" aria-label="${B('વિભાગો', 'Sections')}">${TABS.map(t => `<button type="button" role="tab" data-act="edTab" data-v="${t[0]}" aria-selected="${t[0] === tab[0]}">${t[1]}<small>${t[2]}</small></button>`).join('')}</div>
+  <h2 class="sec">${tab[1]} / ${tab[2]}</h2>${SEC[tab[0]]()}
+  <div class="edbar" id="edbar"><button type="button" class="btn pri save" data-act="edSave" id="edsave">${icon('save')}<span class="sl"><span>${B('સાચવો', 'Save')}</span><span id="edstate"></span></span></button><button type="button" class="btn more" data-act="edMore" aria-haspopup="dialog" aria-label="${B('વધુ', 'More')}">⋯</button></div></div>`;
 };
 /* after each render: start the session check, restore focus, refresh the status text */
 function edPost() {
   if (route().path !== 'editor') return;
   if (ED.stage === 'init') edBoot();
-  if (ED.stage === 'edit') edMark();
-  if (ED.focus) { const el = $('[data-p="' + ED.focus + '"]'); ED.focus = null; if (el) { el.focus(); if (el.scrollIntoView) el.scrollIntoView({ block: 'center' }); } }
+  if (ED.stage === 'edit') {
+    edMark(); growAll();
+    const tb = $('.tabs'), a = $('.tabs [aria-selected=true]'); if (tb && a) tb.scrollLeft = Math.max(0, a.offsetLeft - (tb.clientWidth - a.offsetWidth) / 2);
+  }
+  if (ED.focus) { const el = $('[data-p="' + ED.focus + '"]'); ED.focus = null; if (el) setTimeout(() => { el.focus({ preventScroll: true }); el.scrollIntoView({ block: 'center' }); }, 0); }
 }
 const J = { 'Content-Type': 'application/json', 'x-sds': '1' };
 async function edBoot() {
@@ -461,7 +533,7 @@ async function edLoad() {
 }
 const loginErr = m => { const e = $('#lerr'); if (e) e.textContent = m; };
 FORMS.login = async (f, d) => {
-  const id = (d.id || '').trim(), pw = d.password || '';
+  const id = (d.username || d.id || '').trim(), pw = d.password || '';
   if (!id || !pw) return loginErr(B('લૉગિન ID અને પાસવર્ડ બંને લખો', 'Enter both login ID and password'));
   const btn = $('#lbtn'); btn.disabled = true; loginErr('');
   try {
@@ -473,15 +545,19 @@ FORMS.login = async (f, d) => {
       return;
     }
     $('#lpw').value = '';
-    if (r.status === 429) { const j = await r.json().catch(() => ({})); const m = Math.max(1, Math.ceil((j.retryInSec || 900) / 60)); loginErr(`લૉક થયું છે — ${m} મિનિટ પછી ફરી પ્રયત્ન કરો / Locked — try again after ${m} minutes`); }
+    if (r.status === 429) { const j = await r.json().catch(() => ({})); const m = Math.max(1, Math.ceil((j.retryInSec || 900) / 60)); loginErr(`🔒 લૉક થયું છે — ${m} મિનિટ પછી ફરી પ્રયત્ન કરો / Locked — try again after ${m} minutes`); }
     else if (r.status === 401) loginErr(B('લૉગિન ID અથવા પાસવર્ડ ખોટો છે', 'Wrong login ID or password'));
     else loginErr(B('કંઈક ખોટું થયું', 'Something went wrong') + ' (' + r.status + ')');
   } catch (e) { loginErr(B('સર્વર સાથે જોડાઈ શકાતું નથી', 'Cannot reach the server')); }
   finally { const b = $('#lbtn'); if (b) b.disabled = false; }
 };
 ACT.pwEye = el => { const i = $('#lpw'); if (!i) return; const show = i.type === 'password'; i.type = show ? 'text' : 'password'; el.setAttribute('aria-pressed', String(show)); el.setAttribute('aria-label', show ? B('પાસવર્ડ છુપાવો', 'Hide password') : B('પાસવર્ડ બતાવો', 'Show password')); };
-ACT.edTab = el => { ED.tab = el.dataset.v; render(); window.scrollTo(0, 0); };
-ACT.edAdd = el => { const k = el.dataset.k; if (ED.data[k].length >= MAXN[k]) return; const it = NEWITEM[k](); if (k === 'notices') it.date = today(); ED.data[k].push(it); ED.focus = `${k}.${ED.data[k].length - 1}.${FIRSTF[k]}`; edMark(); rerender(); };
+ACT.edTab = el => { ED.tab = el.dataset.v; render(); window.scrollTo({ top: 0, behavior: 'instant' }); };
+ACT.edToggle = el => {
+  const c = el.closest('.item'), [k, i] = c.dataset.item.split('.'), o = c.dataset.open !== 'true';
+  ED.cs.set(ED.data[k][+i], o); c.dataset.open = o; el.setAttribute('aria-expanded', String(o)); if (o) growAll(c);
+};
+ACT.edAdd = el => { const k = el.dataset.k; if (ED.data[k].length >= MAXN[k]) return; const arr = ED.data[k]; arr.forEach(x => ED.cs.set(x, isOpen(x, arr))); const it = NEWITEM[k](); if (k === 'notices') it.date = today(); ED.cs.set(it, true); arr.push(it); ED.focus = `${k}.${ED.data[k].length - 1}.${FIRSTF[k]}`; edMark(); rerender(); };
 ACT.edMove = el => { const k = el.dataset.k, i = +el.dataset.i, j = i + +el.dataset.d, a = ED.data[k]; if (j < 0 || j >= a.length) return; [a[i], a[j]] = [a[j], a[i]]; edMark(); rerender(); const m = $(`[data-item="${k}.${j}"]`); if (m && m.scrollIntoView) m.scrollIntoView({ block: 'center' }); };
 ACT.edDel = el => {
   const k = el.dataset.k, i = +el.dataset.i, it = ED.data[k][i], nm = ITEMNAME[k];
@@ -499,7 +575,7 @@ const expire = () => { ED.expired = true; ED.user = null; if (route().path === '
 ACT.edSave = async () => {
   if (ED.busy || ED.stage !== 'edit') return;
   const bad = edValidate();
-  if (bad) { ED.tab = bad.tab; ED.focus = bad.p; render(); const e = $('[data-err-for="' + bad.p + '"]'); if (e) e.textContent = bad.msg; toast(bad.msg, 'bad'); return; }
+  if (bad) { ED.tab = bad.tab; ED.focus = bad.p; openFor(bad.p); render(); const e = $('[data-err-for="' + bad.p + '"]'); if (e) e.textContent = bad.msg; toast(bad.msg, 'bad'); return; }
   ED.busy = true; const sb = $('#edsave'); if (sb) sb.disabled = true;
   try {
     const r = await fetch('/api/content', { method: 'PUT', headers: J, credentials: 'same-origin', body: JSON.stringify({ content: ED.data }) });
@@ -513,7 +589,14 @@ ACT.edSave = async () => {
   } catch (e) { toast(B('સર્વર સાથે જોડાઈ શકાતું નથી — માહિતી હજી અહીં છે', 'Cannot reach the server — your text is still here'), 'bad'); }
   finally { ED.busy = false; const b = $('#edsave'); if (b) b.disabled = false; }
 };
-ACT.edView = () => { location.hash = '#/'; };
+ACT.edView = () => { closeDlg(); location.hash = '#/'; };
+ACT.edMore = () => openDlg(B('વધુ', 'More'), `<p class="small muted mb0">${B('લૉગિન', 'Logged in as')}: <b>${esc(ED.user || '—')}</b></p>
+  <button type="button" class="btn" data-act="edView">${icon('ext')} ${B('સાઇટ જુઓ', 'View site')}</button>
+  <button type="button" class="btn" data-act="edHist">${icon('clockback')} ${B('ઇતિહાસ', 'History')}</button>
+  <button type="button" class="btn ghost" data-act="edLogout">${icon('out')} ${B('લૉગઆઉટ', 'Logout')}</button>
+  <p class="small muted mb0">તમારા ફોનમાં 30 દિવસ લૉગિન રહેશે; બીજાના ફોન પર હોય તો લૉગઆઉટ કરો<br>Stays logged in for 30 days; log out if using someone else's phone</p>
+  <div class="tip"><b>${icon('plus')} હોમ સ્ક્રીન પર ઉમેરો / Add to Home screen</b><ol><li>Chrome: ઉપર જમણે ⋮ દબાવો<br><span class="muted">Chrome: tap ⋮ (top right)</span></li><li>“હોમ સ્ક્રીન પર ઉમેરો” → “ઉમેરો”<br><span class="muted">“Add to Home screen” → “Add”</span></li></ol></div>`,
+  `<button type="button" class="btn ghost" data-act="closeDlg">${B('બંધ કરો', 'Close')}</button>`, { sheet: true });
 ACT.edHist = async () => {
   try {
     const r = await fetch('/api/content?history=1', { cache: 'no-store', credentials: 'same-origin' });
@@ -531,6 +614,7 @@ ACT.edRestore = async el => {
   } catch (e) { toast(B('સંસ્કરણ લોડ ન થયું', 'Could not load that version'), 'bad'); }
 };
 ACT.edLogout = () => {
+  closeDlg();
   const out = async () => {
     try { await fetch('/api/logout', { method: 'POST', headers: J, credentials: 'same-origin' }); } catch (e) { }
     ED.stage = 'login'; ED.user = null; ED.data = null; ED.orig = ''; ED.dirty = false; ED.expired = false; ED.tab = 'about';
@@ -546,6 +630,25 @@ function navGuard(prev, next) {
   confirmDlg(B('ફેરફારો સાચવ્યા નથી', 'Unsaved changes'), B('તમે સાચવ્યા વિના જઈ રહ્યા છો. સાઇટ પર નવા ફેરફારો દેખાશે નહીં.', 'You are leaving without saving. The site will not show your new changes.'), B('છતાં જાઓ', 'Leave anyway'), () => { ED.bypass = true; lastHash = prev; location.hash = next; }, null, true);
   return true;
 }
+/* phone keyboard: keep the focused field visible, lift the fixed bar over the keyboard (iOS), Enter = next field */
+let focT = 0;
+const keepVisible = el => { if (document.activeElement === el && el.scrollIntoView) el.scrollIntoView({ block: 'center', behavior: 'smooth' }); };
+document.addEventListener('focusin', e => { const el = e.target; if (!(el.matches && el.matches('#main [data-p],#main #lid,#main #lpw'))) return; clearTimeout(focT); focT = setTimeout(() => keepVisible(el), 350); });
+if (window.visualViewport) {
+  const vv = window.visualViewport;
+  const upd = () => {
+    const kb = vv.scale > 1.01 ? 0 : Math.max(0, Math.round(innerHeight - vv.height * vv.scale - vv.offsetTop));
+    document.documentElement.style.setProperty('--kb', kb + 'px');
+    const a = document.activeElement; if (kb > 0 && a && a.matches && a.matches('#main [data-p],#main #lid,#main #lpw')) { clearTimeout(focT); focT = setTimeout(() => keepVisible(a), 120); }
+  };
+  vv.addEventListener('resize', upd); vv.addEventListener('scroll', upd);
+}
+document.addEventListener('keydown', e => {
+  if (e.key !== 'Enter' || e.isComposing) return; const el = e.target;
+  if (!(el.matches && el.matches('#main input[data-p]')) || el.type === 'checkbox' || el.type === 'date') return;
+  e.preventDefault(); const all = $$('#main [data-p]').filter(x => x.offsetParent && x.type !== 'checkbox'), n = all[all.indexOf(el) + 1]; if (n) n.focus(); else el.blur();
+});
+if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => growAll());
 window.addEventListener('beforeunload', e => { if (ED.dirty) { e.preventDefault(); e.returnValue = ''; } });
 (function boot() {
   try { loadSession(); } catch (e) { }

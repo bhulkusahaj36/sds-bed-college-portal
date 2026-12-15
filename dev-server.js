@@ -1,7 +1,7 @@
 // Local server for development and QA only (Vercel runs api/*.js itself in production).
 const http = require('http'), fs = require('fs'), path = require('path');
 const PORT = +process.env.PORT || 8787;
-const types = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.png': 'image/png', '.svg': 'image/svg+xml', '.txt': 'text/plain', '.json': 'application/json' };
+const types = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.png': 'image/png', '.svg': 'image/svg+xml', '.txt': 'text/plain', '.json': 'application/json', '.webmanifest': 'application/manifest+json', '.ico': 'image/x-icon' };
 http.createServer(async (req, res) => {
   const p = decodeURIComponent(new URL(req.url, 'http://x').pathname);
   const api = p.match(/^\/api\/([a-z]+)$/);

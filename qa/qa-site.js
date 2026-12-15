@@ -102,7 +102,7 @@ const wipe = () => fs.rmSync(path.join(ROOT, '.data'), { recursive: true, force:
   ok(perrs.length === 0, 'no page errors on public pages ' + JSON.stringify(perrs)); await pub.close();
 
   /* 6 history */
-  await page.click('[data-act=edHist]'); await page.waitForSelector('.hist li');
+  await page.click('[data-act=edMore]'); await page.click('[data-act=edHist]'); await page.waitForSelector('.hist li');
   const hn = await page.locator('.hist li').count(); ok(hn >= 2, 'history lists ' + hn + ' versions (>= 2)');
   await page.evaluate(() => document.querySelectorAll('.toast').forEach(t => t.remove()));
   await page.click('.hist li:last-child [data-act=edRestore]'); t = await toastText();
@@ -111,7 +111,7 @@ const wipe = () => fs.rmSync(path.join(ROOT, '.data'), { recursive: true, force:
   await page.click('[data-act=edTab][data-v=faculty]'); ok(await page.inputValue('[data-p="faculty.0.role.en"]') === 'Professor', 'restored value is the old one');
   /* 7 unsaved-changes guard */
   await page.reload(); await page.waitForSelector('#edsave'); await page.click('[data-act=edTab][data-v=faculty]'); await fill('faculty.0.role.en', 'Professor emeritus');
-  await page.click('[data-act=edView]'); await page.waitForSelector('#dlg[open]');
+  await page.click('[data-act=edMore]'); await page.click('[data-act=edView]'); await page.waitForSelector('#dlg[open]');
   ok(await page.evaluate(() => location.hash) === '#/editor', 'unsaved changes: leaving is blocked and a dialog opens');
   await page.click('[data-act=confirmNo]'); ok(await page.evaluate(() => location.hash) === '#/editor' && await page.inputValue('[data-p="faculty.0.role.en"]') === 'Professor emeritus', 'Stay keeps the typed text');
   /* 8 delete with confirm + move */
@@ -130,7 +130,7 @@ const wipe = () => fs.rmSync(path.join(ROOT, '.data'), { recursive: true, force:
   t = await save(); ok(/Saved|સાચવ્યું/.test(t), 'after logging in again the kept data saves');
 
   /* 10 logout */
-  await page.click('[data-act=edLogout]'); await page.waitForSelector('#lid'); ok(true, 'logout returns to the login form');
+  await page.click('[data-act=edMore]'); await page.click('[data-act=edLogout]'); await page.waitForSelector('#lid'); ok(true, 'logout returns to the login form');
   const st = await page.evaluate(() => fetch('/api/content', { method: 'PUT', headers: { 'x-sds': '1', 'Content-Type': 'application/json' }, body: '{"content":{}}' }).then(r => r.status));
   ok(st === 401, 'after logout a PUT via fetch gets 401 (got ' + st + ')');
   const me = await page.evaluate(() => fetch('/api/me').then(r => r.json())); ok(me.loggedIn === false, '/api/me says logged out');

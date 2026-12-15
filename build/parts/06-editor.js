@@ -1,5 +1,5 @@
 /* ===== EDITOR (#/editor): staff login + content forms. Talks only to /api/*; no secrets in the client. ===== */
-const ED = { stage: 'init', user: null, data: null, orig: '', tab: 'about', dirty: false, expired: false, busy: false, booting: false, offline: false, focus: null, bypass: false };
+const ED = { stage: 'init', user: null, data: null, orig: '', tab: 'about', dirty: false, expired: false, busy: false, booting: false, offline: false, focus: null, bypass: false, cs: new WeakMap() };
 const B = (g, e) => `${g} / ${e}`;
 const TABS = [['about', 'કૉલેજ વિશે', 'About'], ['contact', 'સંપર્ક', 'Contact'], ['faculty', 'અધ્યાપકો', 'Faculty'], ['notices', 'સૂચનાઓ', 'Notices'], ['events', 'કાર્યક્રમો', 'Events'], ['programme', 'અભ્યાસક્રમ', 'Programme'], ['results', 'પરિણામ', 'Results'], ['links', 'ઉપયોગી કડીઓ', 'Links']];
 const NEWITEM = {
@@ -27,40 +27,51 @@ const getp = p => p.split('.').reduce((o, k) => o == null ? o : o[k], ED.data);
 function setp(p, v) { const ks = p.split('.'), last = ks.pop(); ks.reduce((o, k) => o[k], ED.data)[last] = v; }
 function edMark() {
   ED.dirty = !!ED.data && JSON.stringify(ED.data) !== ED.orig;
-  const s = $('#edstate'); if (s) s.innerHTML = ED.dirty ? `<span class="dirty">● ${B('ફેરફારો સાચવ્યા નથી', 'Unsaved changes')}</span>` : `<span class="saved">✓ ${B('બધું સાચવેલું છે', 'All saved')}</span>`;
+  const s = $('#edstate'); if (s) s.innerHTML = ED.dirty ? `<i class="dot" aria-hidden="true"></i><span class="dirty">${B('ફેરફારો સાચવ્યા નથી', 'Unsaved changes')}</span>` : `<i class="dot ok" aria-hidden="true"></i><span class="saved">${B('બધું સાચવેલું છે', 'All saved')}</span>`;
 }
 function edInput(el) {
   if (ED.stage !== 'edit' || !ED.data) return;
   const p = el.dataset.p; if (!p) return;
   setp(p, el.type === 'checkbox' ? el.checked : el.value); edMark();
   const e = $('[data-err-for="' + p + '"]'); if (e) e.textContent = '';
+  if (el.tagName === 'TEXTAREA') grow(el);
+  const m = p.match(/^(\w+)\.(\d+)\.(?:title|name|year|label)/); if (m) { const t = $(`[data-item="${m[1]}.${m[2]}"] .tt b`); if (t) t.textContent = itemPrev(m[1], +m[2]); }
 }
+/* textareas grow as you type */
+function grow(t) { if (!t.offsetParent) return; t.style.height = 'auto'; t.style.height = (t.scrollHeight + 2) + 'px'; }
+const growAll = (r = document) => $$('textarea', r).forEach(grow);
+const isOpen = (it, arr) => ED.cs.has(it) ? ED.cs.get(it) : arr.length === 1;
+const itemPrev = (k, i) => { const it = ED.data[k][i]; return String(T(it.title) || T(it.name) || it.year || T(it.label) || '').slice(0, 60) || B('નામ વગર', 'Untitled'); };
+function openFor(p) { const m = String(p).match(/^(\w+)\.(\d+)\./); if (m && ED.data[m[1]] && ED.data[m[1]][+m[2]]) ED.cs.set(ED.data[m[1]][+m[2]], true); }
 let eidN = 0;
 function ctl(p, o) {
   const id = 'e' + (++eidN), v = getp(p), mx = o.max ? ` maxlength="${o.max}"` : '';
-  if (o.area) return `<textarea id="${id}" data-p="${p}" rows="${o.rows || 4}"${mx}>${esc(v)}</textarea>`;
-  return `<input id="${id}" data-p="${p}" type="${o.type || 'text'}" value="${esc(v)}"${mx}${o.mode ? ` inputmode="${o.mode}"` : ''}${o.ph ? ` placeholder="${esc(o.ph)}"` : ''}>`;
+  const lg = /\.gu$/.test(p) ? ' lang="gu" autocapitalize="none" spellcheck="false"' : /\.en$/.test(p) ? ' lang="en" autocapitalize="sentences"' : '';
+  if (o.area) return `<textarea id="${id}" data-p="${p}" rows="${o.rows || 4}"${mx} autocomplete="off"${lg}>${esc(v)}</textarea>`;
+  const t = o.type || 'text', mode = o.mode || (t === 'url' ? 'url' : t === 'email' ? 'email' : t === 'tel' ? 'tel' : '');
+  return `<input id="${id}" data-p="${p}" type="${t}" value="${esc(v)}"${mx}${mode ? ` inputmode="${mode}"` : ''} enterkeyhint="next" autocomplete="off"${t === 'url' || t === 'email' ? ' autocapitalize="none" autocorrect="off" spellcheck="false"' : lg}${o.ph ? ` placeholder="${esc(o.ph)}"` : ''}>`;
 }
 /* bilingual field: Gujarati and English boxes side by side (stacked on mobile) */
 const bi = (p, label, o = {}) => `<div class="f"><div class="lab"><b>${label}</b></div><div class="bi"><div><label>ગુજરાતી (Gujarati)</label>${ctl(p + '.gu', o)}</div><div><label>English (અંગ્રેજી)</label>${ctl(p + '.en', o)}</div></div></div>`;
 const one = (p, label, o = {}) => `<div class="f"><label>${label}</label>${o.hint ? `<p class="small muted" style="margin:0 0 4px">${o.hint}</p>` : ''}${ctl(p, o)}<div class="ferr" data-err-for="${p}" role="alert"></div></div>`;
-const help = (g, e) => `<p class="help">${g}<br><span class="muted">${e}</span></p>`;
+const help = (g, e) => `<details class="help"><summary>${icon('info')} ${B('મદદ', 'Help')}</summary><p>${g}<br><span class="muted">${e}</span></p></details>`;
 function listSec(k, fields) {
   const arr = ED.data[k], nm = ITEMNAME[k];
   return arr.map((it, i) => {
-    const pv = String(T(it.title) || T(it.name) || it.year || T(it.label) || '').slice(0, 60);
-    return `<div class="item" data-item="${k}.${i}"><div class="ih"><span>${nm[0]} / ${nm[1]} ${i + 1}${pv ? ' · ' + esc(pv) : ''}</span><span class="ibt">
-    <button type="button" class="btn sm" data-act="edMove" data-k="${k}" data-i="${i}" data-d="-1" ${i === 0 ? 'disabled' : ''} aria-label="${B('ઉપર ખસેડો', 'Move up')}">${icon('up')} ${B('ઉપર', 'Up')}</button>
-    <button type="button" class="btn sm" data-act="edMove" data-k="${k}" data-i="${i}" data-d="1" ${i === arr.length - 1 ? 'disabled' : ''} aria-label="${B('નીચે ખસેડો', 'Move down')}">${icon('down')} ${B('નીચે', 'Down')}</button>
-    <button type="button" class="btn sm danger" data-act="edDel" data-k="${k}" data-i="${i}" aria-label="${B('કાઢી નાખો', 'Delete')}">${icon('trash')} ${B('કાઢી નાખો', 'Delete')}</button></span></div>${fields(`${k}.${i}`, it)}</div>`;
-  }).join('') + (arr.length >= MAXN[k] ? `<p class="muted">${B('મહત્તમ સંખ્યા પહોંચી ગઈ', 'Maximum number reached')} (${MAXN[k]})</p>` : `<button type="button" class="btn pri" data-act="edAdd" data-k="${k}">${icon('plus')} ${B('ઉમેરો', 'Add')}: ${nm[0]} / ${nm[1]}</button>`) + (arr.length ? '' : `<p class="muted mt">${B('હજી કંઈ ઉમેર્યું નથી', 'Nothing added yet')}</p>`);
+    const op = isOpen(it, arr);
+    return `<div class="item" data-item="${k}.${i}" data-open="${op}"><button type="button" class="ih" data-act="edToggle" aria-expanded="${op}" aria-controls="ib-${k}-${i}"><span class="tt"><b>${esc(itemPrev(k, i))}</b><small>${nm[0]} / ${nm[1]} ${i + 1}</small></span>${icon('down')}</button>
+    <div class="ib" id="ib-${k}-${i}"><div class="ibt">
+    <button type="button" class="btn sm" data-act="edMove" data-k="${k}" data-i="${i}" data-d="-1" ${i === 0 ? 'disabled' : ''}>${icon('up')} ${B('ઉપર', 'Up')}</button>
+    <button type="button" class="btn sm" data-act="edMove" data-k="${k}" data-i="${i}" data-d="1" ${i === arr.length - 1 ? 'disabled' : ''}>${icon('down')} ${B('નીચે', 'Down')}</button>
+    <button type="button" class="btn sm danger" data-act="edDel" data-k="${k}" data-i="${i}">${icon('trash')} ${B('કાઢી નાખો', 'Delete')}</button></div>${fields(`${k}.${i}`, it)}</div></div>`;
+  }).join('') + (arr.length >= MAXN[k] ? `<p class="muted">${B('મહત્તમ સંખ્યા પહોંચી ગઈ', 'Maximum number reached')} (${MAXN[k]})</p>` : `<button type="button" class="btn pri block" data-act="edAdd" data-k="${k}">${icon('plus')} ${B('ઉમેરો', 'Add')}: ${nm[0]} / ${nm[1]}</button>`) + (arr.length ? '' : `<p class="muted mt">${B('હજી કંઈ ઉમેર્યું નથી', 'Nothing added yet')}</p>`);
 }
 const dateF = p => one(p, B('તારીખ', 'Date'), { type: 'date', max: 10 });
 const SEC = {
   about: () => help('કૉલેજનો પરિચય અને આચાર્યનો સંદેશ લખો. ગુજરાતી અને અંગ્રેજી બંને ભરો; એક ખાલી હશે તો બીજી ભાષા દેખાશે.', 'Write the college introduction and the Principal’s message. Fill both languages; if one is empty the other is shown.') +
     bi('about.intro', B('કૉલેજ પરિચય', 'About the college'), { area: 1, rows: 7, max: 4000 }) + bi('about.principalMsg', B('આચાર્યનો સંદેશ', 'Principal’s message'), { area: 1, rows: 7, max: 4000 }),
   contact: () => help('સરનામું, ફોન, ઇમેઇલ, સમય અને નકશાની લિંક. ખાલી છોડેલી વિગત સાઇટ પર દેખાશે નહીં (સરનામું ખાલી હોય તો જૂનું સરનામું દેખાશે).', 'Address, phone, email, hours and a map link. Anything left empty is not shown (an empty address keeps the built-in one).') +
-    bi('contact.address', B('સરનામું', 'Address'), { area: 1, rows: 3, max: 400 }) + one('contact.phone', B('ફોન', 'Phone'), { type: 'tel', max: 60, ph: '+91 …' }) + one('contact.email', B('ઇમેઇલ', 'Email'), { max: 120, mode: 'email', ph: 'name@example.com' }) +
+    bi('contact.address', B('સરનામું', 'Address'), { area: 1, rows: 3, max: 400 }) + one('contact.phone', B('ફોન', 'Phone'), { type: 'tel', max: 60, ph: '+91 …' }) + one('contact.email', B('ઇમેઇલ', 'Email'), { type: 'email', max: 120, ph: 'name@example.com' }) +
     bi('contact.hours', B('સમય', 'Office hours'), { max: 200 }) + one('contact.mapUrl', B('નકશાની લિંક', 'Map link'), { type: 'url', max: 400, ph: 'https://…', hint: B('https:// થી શરૂ થવી જોઈએ', 'must start with https://') }),
   faculty: () => help('દરેક અધ્યાપક માટે “ઉમેરો” દબાવો. ઉપર/નીચે બટનથી ક્રમ બદલો. છેલ્લે “સાચવો” દબાવવાનું ભૂલશો નહીં.', 'Press “Add” for each faculty member. Use Up/Down to change the order. Remember to press Save at the end.') +
     listSec('faculty', p => bi(p + '.name', B('નામ', 'Name'), { max: 120 }) + bi(p + '.role', B('હોદ્દો', 'Designation'), { max: 120 }) + bi(p + '.qual', B('લાયકાત', 'Qualification'), { max: 300 }) + bi(p + '.subjects', B('વિષયો', 'Subjects'), { max: 300 }) + bi(p + '.exp', B('અનુભવ', 'Experience'), { max: 120 }) + bi(p + '.bio', B('ટૂંકો પરિચય', 'Short bio'), { area: 1, rows: 3, max: 1500 })),
@@ -77,26 +88,29 @@ const SEC = {
 };
 const eyeBtn = () => `<button type="button" class="btn" data-act="pwEye" aria-pressed="false" aria-label="${B('પાસવર્ડ બતાવો', 'Show password')}" title="${B('પાસવર્ડ બતાવો / છુપાવો', 'Show / hide password')}">${icon('eye')}</button>`;
 const loginForm = () => `<form data-form="login" class="card ed" style="max-width:520px" novalidate>
-  <div class="f"><label for="lid">${B('લૉગિન ID', 'Login ID')}</label><input id="lid" name="id" autocomplete="username" autocapitalize="off" spellcheck="false"></div>
-  <div class="f"><label for="lpw">${B('પાસવર્ડ', 'Password')}</label><div class="pw"><input id="lpw" name="password" type="password" autocomplete="current-password">${eyeBtn()}</div></div>
-  <div id="lerr" class="ferr" role="alert" aria-live="assertive"></div>
+  <div class="f"><label for="lid">${B('લૉગિન ID', 'Login ID')}</label><input id="lid" name="username" type="text" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" enterkeyhint="next"></div>
+  <div class="f"><label for="lpw">${B('પાસવર્ડ', 'Password')}</label><div class="pw"><input id="lpw" name="password" type="password" autocomplete="current-password" autocapitalize="none" autocorrect="off" enterkeyhint="go">${eyeBtn()}</div></div>
+  <div id="lerr" class="ferr lerr" role="alert" aria-live="assertive"></div>
   <button class="btn pri block" type="submit" id="lbtn">${icon('lock')} ${B('લૉગિન', 'Log in')}</button></form>`;
 V.editor = () => {
   if (ED.stage === 'init') return `<div class="ed"><p class="muted">${B('તપાસી રહ્યા છીએ…', 'Checking…')}</p></div>`;
   if (ED.stage === 'login') return `<div class="ed">${h1(B('સ્ટાફ લૉગિન', 'Staff login'))}<p class="help">${B('આ ફક્ત કૉલેજના અધિકૃત સ્ટાફ માટે છે.', 'This page is only for authorised college staff.')}</p>${ED.offline ? `<div class="alert">${B('સર્વર સાથે જોડાઈ શકાતું નથી — સાઇટ સર્વર પરથી ખોલો (ફાઇલ તરીકે નહીં).', 'Cannot reach the server — open the site from the server (not as a local file).')}</div>` : ''}${loginForm()}<p><a href="#/">← ${B('સાઇટ પર પાછા', 'Back to the site')}</a></p></div>`;
   const tab = TABS.find(t => t[0] === ED.tab) || TABS[0];
-  return `<div class="ed">${h1(B('સાઇટની માહિતી સંપાદિત કરો', 'Edit site content'))}<p class="small muted">${B('લૉગિન', 'Logged in as')}: <b>${esc(ED.user || '—')}</b></p>
+  return `<div class="ed">${h1(B('સાઇટની માહિતી સંપાદિત કરો', 'Edit site content'))}
   ${ED.expired ? `<div class="alert" role="alert">${B('સત્ર પૂરું થયું — ફરી લૉગિન કરો. તમે લખેલી માહિતી સલામત છે.', 'Session expired — log in again. What you typed is kept.')}</div>${loginForm()}` : ''}
-  <div class="tabs" role="tablist" aria-label="${B('વિભાગો', 'Sections')}">${TABS.map(t => `<button type="button" role="tab" data-act="edTab" data-v="${t[0]}" aria-selected="${t[0] === tab[0]}">${t[1]} / ${t[2]}</button>`).join('')}</div>
-  <h2>${tab[1]} / ${tab[2]}</h2>${SEC[tab[0]]()}
-  <div class="edbar"><button type="button" class="btn pri" data-act="edSave" id="edsave">${icon('save')} ${B('સાચવો', 'Save')}</button><button type="button" class="btn" data-act="edView">${icon('ext')} ${B('પૂર્વદર્શન', 'View site')}</button><button type="button" class="btn" data-act="edHist">${icon('clockback')} ${B('ઇતિહાસ', 'History')}</button><button type="button" class="btn ghost" data-act="edLogout">${icon('out')} ${B('લૉગઆઉટ', 'Logout')}</button><span class="sp"></span><span id="edstate" aria-live="polite"></span></div></div>`;
+  <div class="tabs" role="tablist" aria-label="${B('વિભાગો', 'Sections')}">${TABS.map(t => `<button type="button" role="tab" data-act="edTab" data-v="${t[0]}" aria-selected="${t[0] === tab[0]}">${t[1]}<small>${t[2]}</small></button>`).join('')}</div>
+  <h2 class="sec">${tab[1]} / ${tab[2]}</h2>${SEC[tab[0]]()}
+  <div class="edbar" id="edbar"><button type="button" class="btn pri save" data-act="edSave" id="edsave">${icon('save')}<span class="sl"><span>${B('સાચવો', 'Save')}</span><span id="edstate"></span></span></button><button type="button" class="btn more" data-act="edMore" aria-haspopup="dialog" aria-label="${B('વધુ', 'More')}">⋯</button></div></div>`;
 };
 /* after each render: start the session check, restore focus, refresh the status text */
 function edPost() {
   if (route().path !== 'editor') return;
   if (ED.stage === 'init') edBoot();
-  if (ED.stage === 'edit') edMark();
-  if (ED.focus) { const el = $('[data-p="' + ED.focus + '"]'); ED.focus = null; if (el) { el.focus(); if (el.scrollIntoView) el.scrollIntoView({ block: 'center' }); } }
+  if (ED.stage === 'edit') {
+    edMark(); growAll();
+    const tb = $('.tabs'), a = $('.tabs [aria-selected=true]'); if (tb && a) tb.scrollLeft = Math.max(0, a.offsetLeft - (tb.clientWidth - a.offsetWidth) / 2);
+  }
+  if (ED.focus) { const el = $('[data-p="' + ED.focus + '"]'); ED.focus = null; if (el) setTimeout(() => { el.focus({ preventScroll: true }); el.scrollIntoView({ block: 'center' }); }, 0); }
 }
 const J = { 'Content-Type': 'application/json', 'x-sds': '1' };
 async function edBoot() {
@@ -115,7 +129,7 @@ async function edLoad() {
 }
 const loginErr = m => { const e = $('#lerr'); if (e) e.textContent = m; };
 FORMS.login = async (f, d) => {
-  const id = (d.id || '').trim(), pw = d.password || '';
+  const id = (d.username || d.id || '').trim(), pw = d.password || '';
   if (!id || !pw) return loginErr(B('લૉગિન ID અને પાસવર્ડ બંને લખો', 'Enter both login ID and password'));
   const btn = $('#lbtn'); btn.disabled = true; loginErr('');
   try {
@@ -127,15 +141,19 @@ FORMS.login = async (f, d) => {
       return;
     }
     $('#lpw').value = '';
-    if (r.status === 429) { const j = await r.json().catch(() => ({})); const m = Math.max(1, Math.ceil((j.retryInSec || 900) / 60)); loginErr(`લૉક થયું છે — ${m} મિનિટ પછી ફરી પ્રયત્ન કરો / Locked — try again after ${m} minutes`); }
+    if (r.status === 429) { const j = await r.json().catch(() => ({})); const m = Math.max(1, Math.ceil((j.retryInSec || 900) / 60)); loginErr(`🔒 લૉક થયું છે — ${m} મિનિટ પછી ફરી પ્રયત્ન કરો / Locked — try again after ${m} minutes`); }
     else if (r.status === 401) loginErr(B('લૉગિન ID અથવા પાસવર્ડ ખોટો છે', 'Wrong login ID or password'));
     else loginErr(B('કંઈક ખોટું થયું', 'Something went wrong') + ' (' + r.status + ')');
   } catch (e) { loginErr(B('સર્વર સાથે જોડાઈ શકાતું નથી', 'Cannot reach the server')); }
   finally { const b = $('#lbtn'); if (b) b.disabled = false; }
 };
 ACT.pwEye = el => { const i = $('#lpw'); if (!i) return; const show = i.type === 'password'; i.type = show ? 'text' : 'password'; el.setAttribute('aria-pressed', String(show)); el.setAttribute('aria-label', show ? B('પાસવર્ડ છુપાવો', 'Hide password') : B('પાસવર્ડ બતાવો', 'Show password')); };
-ACT.edTab = el => { ED.tab = el.dataset.v; render(); window.scrollTo(0, 0); };
-ACT.edAdd = el => { const k = el.dataset.k; if (ED.data[k].length >= MAXN[k]) return; const it = NEWITEM[k](); if (k === 'notices') it.date = today(); ED.data[k].push(it); ED.focus = `${k}.${ED.data[k].length - 1}.${FIRSTF[k]}`; edMark(); rerender(); };
+ACT.edTab = el => { ED.tab = el.dataset.v; render(); window.scrollTo({ top: 0, behavior: 'instant' }); };
+ACT.edToggle = el => {
+  const c = el.closest('.item'), [k, i] = c.dataset.item.split('.'), o = c.dataset.open !== 'true';
+  ED.cs.set(ED.data[k][+i], o); c.dataset.open = o; el.setAttribute('aria-expanded', String(o)); if (o) growAll(c);
+};
+ACT.edAdd = el => { const k = el.dataset.k; if (ED.data[k].length >= MAXN[k]) return; const arr = ED.data[k]; arr.forEach(x => ED.cs.set(x, isOpen(x, arr))); const it = NEWITEM[k](); if (k === 'notices') it.date = today(); ED.cs.set(it, true); arr.push(it); ED.focus = `${k}.${ED.data[k].length - 1}.${FIRSTF[k]}`; edMark(); rerender(); };
 ACT.edMove = el => { const k = el.dataset.k, i = +el.dataset.i, j = i + +el.dataset.d, a = ED.data[k]; if (j < 0 || j >= a.length) return; [a[i], a[j]] = [a[j], a[i]]; edMark(); rerender(); const m = $(`[data-item="${k}.${j}"]`); if (m && m.scrollIntoView) m.scrollIntoView({ block: 'center' }); };
 ACT.edDel = el => {
   const k = el.dataset.k, i = +el.dataset.i, it = ED.data[k][i], nm = ITEMNAME[k];
@@ -153,7 +171,7 @@ const expire = () => { ED.expired = true; ED.user = null; if (route().path === '
 ACT.edSave = async () => {
   if (ED.busy || ED.stage !== 'edit') return;
   const bad = edValidate();
-  if (bad) { ED.tab = bad.tab; ED.focus = bad.p; render(); const e = $('[data-err-for="' + bad.p + '"]'); if (e) e.textContent = bad.msg; toast(bad.msg, 'bad'); return; }
+  if (bad) { ED.tab = bad.tab; ED.focus = bad.p; openFor(bad.p); render(); const e = $('[data-err-for="' + bad.p + '"]'); if (e) e.textContent = bad.msg; toast(bad.msg, 'bad'); return; }
   ED.busy = true; const sb = $('#edsave'); if (sb) sb.disabled = true;
   try {
     const r = await fetch('/api/content', { method: 'PUT', headers: J, credentials: 'same-origin', body: JSON.stringify({ content: ED.data }) });
@@ -167,7 +185,14 @@ ACT.edSave = async () => {
   } catch (e) { toast(B('સર્વર સાથે જોડાઈ શકાતું નથી — માહિતી હજી અહીં છે', 'Cannot reach the server — your text is still here'), 'bad'); }
   finally { ED.busy = false; const b = $('#edsave'); if (b) b.disabled = false; }
 };
-ACT.edView = () => { location.hash = '#/'; };
+ACT.edView = () => { closeDlg(); location.hash = '#/'; };
+ACT.edMore = () => openDlg(B('વધુ', 'More'), `<p class="small muted mb0">${B('લૉગિન', 'Logged in as')}: <b>${esc(ED.user || '—')}</b></p>
+  <button type="button" class="btn" data-act="edView">${icon('ext')} ${B('સાઇટ જુઓ', 'View site')}</button>
+  <button type="button" class="btn" data-act="edHist">${icon('clockback')} ${B('ઇતિહાસ', 'History')}</button>
+  <button type="button" class="btn ghost" data-act="edLogout">${icon('out')} ${B('લૉગઆઉટ', 'Logout')}</button>
+  <p class="small muted mb0">તમારા ફોનમાં 30 દિવસ લૉગિન રહેશે; બીજાના ફોન પર હોય તો લૉગઆઉટ કરો<br>Stays logged in for 30 days; log out if using someone else's phone</p>
+  <div class="tip"><b>${icon('plus')} હોમ સ્ક્રીન પર ઉમેરો / Add to Home screen</b><ol><li>Chrome: ઉપર જમણે ⋮ દબાવો<br><span class="muted">Chrome: tap ⋮ (top right)</span></li><li>“હોમ સ્ક્રીન પર ઉમેરો” → “ઉમેરો”<br><span class="muted">“Add to Home screen” → “Add”</span></li></ol></div>`,
+  `<button type="button" class="btn ghost" data-act="closeDlg">${B('બંધ કરો', 'Close')}</button>`, { sheet: true });
 ACT.edHist = async () => {
   try {
     const r = await fetch('/api/content?history=1', { cache: 'no-store', credentials: 'same-origin' });
@@ -185,6 +210,7 @@ ACT.edRestore = async el => {
   } catch (e) { toast(B('સંસ્કરણ લોડ ન થયું', 'Could not load that version'), 'bad'); }
 };
 ACT.edLogout = () => {
+  closeDlg();
   const out = async () => {
     try { await fetch('/api/logout', { method: 'POST', headers: J, credentials: 'same-origin' }); } catch (e) { }
     ED.stage = 'login'; ED.user = null; ED.data = null; ED.orig = ''; ED.dirty = false; ED.expired = false; ED.tab = 'about';
@@ -200,4 +226,23 @@ function navGuard(prev, next) {
   confirmDlg(B('ફેરફારો સાચવ્યા નથી', 'Unsaved changes'), B('તમે સાચવ્યા વિના જઈ રહ્યા છો. સાઇટ પર નવા ફેરફારો દેખાશે નહીં.', 'You are leaving without saving. The site will not show your new changes.'), B('છતાં જાઓ', 'Leave anyway'), () => { ED.bypass = true; lastHash = prev; location.hash = next; }, null, true);
   return true;
 }
+/* phone keyboard: keep the focused field visible, lift the fixed bar over the keyboard (iOS), Enter = next field */
+let focT = 0;
+const keepVisible = el => { if (document.activeElement === el && el.scrollIntoView) el.scrollIntoView({ block: 'center', behavior: 'smooth' }); };
+document.addEventListener('focusin', e => { const el = e.target; if (!(el.matches && el.matches('#main [data-p],#main #lid,#main #lpw'))) return; clearTimeout(focT); focT = setTimeout(() => keepVisible(el), 350); });
+if (window.visualViewport) {
+  const vv = window.visualViewport;
+  const upd = () => {
+    const kb = vv.scale > 1.01 ? 0 : Math.max(0, Math.round(innerHeight - vv.height * vv.scale - vv.offsetTop));
+    document.documentElement.style.setProperty('--kb', kb + 'px');
+    const a = document.activeElement; if (kb > 0 && a && a.matches && a.matches('#main [data-p],#main #lid,#main #lpw')) { clearTimeout(focT); focT = setTimeout(() => keepVisible(a), 120); }
+  };
+  vv.addEventListener('resize', upd); vv.addEventListener('scroll', upd);
+}
+document.addEventListener('keydown', e => {
+  if (e.key !== 'Enter' || e.isComposing) return; const el = e.target;
+  if (!(el.matches && el.matches('#main input[data-p]')) || el.type === 'checkbox' || el.type === 'date') return;
+  e.preventDefault(); const all = $$('#main [data-p]').filter(x => x.offsetParent && x.type !== 'checkbox'), n = all[all.indexOf(el) + 1]; if (n) n.focus(); else el.blur();
+});
+if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => growAll());
 window.addEventListener('beforeunload', e => { if (ED.dirty) { e.preventDefault(); e.returnValue = ''; } });
