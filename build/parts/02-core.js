@@ -53,7 +53,7 @@ function monogram(sz = 40) { return `<svg class="mono" width="${sz}" height="${s
 function renderHeader() {
   if (route().path === 'editor') {
     $('#unoff').innerHTML = '<b>પરીક્ષણ આવૃત્તિ · Testing</b>';
-    $('#hdr').innerHTML = `<a class="brand" href="#/" aria-label="${L('સાઇટ પર જાઓ', 'Go to the site')}">${monogram(34)}<span><span class="t">${L('એસ.ડી.એસ. કૉલેજ', 'SDS College')}</span></span></a><div class="hctl">${seg([['gu', 'ગુજ'], ['en', 'EN']], SES.lang, 'lang', 'Language')}</div>`;
+    $('#hdr').innerHTML = `<a class="brand" href="#/" aria-label="${L('સાઇટ પર જાઓ', 'Go to the site')}">${monogram(34)}<span><span class="t">${L('એસ.ડી.એસ. કૉલેજ', 'SDS College')}</span>${typeof ED !== 'undefined' && ED.stage === 'edit' && ED.role ? `<span class="s" id="rolechip">${esc(roleLabel(ED.role))}</span>` : ''}</span></a><div class="hctl">${seg([['gu', 'ગુજ'], ['en', 'EN']], SES.lang, 'lang', 'Language')}</div>`;
     return;
   }
   $('#unoff').innerHTML = `<b>પરીક્ષણ આવૃત્તિ — આ કૉલેજની સત્તાવાર વેબસાઇટ હજી નથી; માહિતી અધૂરી હોઈ શકે</b> / <b>Testing version — not yet the college’s official website; information may be incomplete</b> · <a href="${OFFICIAL}" target="_blank" rel="noopener noreferrer">${L('સત્તાવાર વેબસાઇટ', 'Official website')}</a>`;

@@ -1,19 +1,14 @@
-// QA for the live-content site + editor. Run:  . <qa-env.sh> && node qa/qa-site.js
-// Needs ADMIN_ID, ADMIN_PASS_HASH, SESSION_SECRET, INSECURE_COOKIE=1 and QA_PW in the environment (the password is never stored in the repo).
-// Starts dev-server.js itself if nothing listens on PORT (default 8787). Wipes .data/ before and after.
+// QA for the public site + the admin editor (public content). Roles/staff data are in qa-roles.js; phones in qa-mobile.js.
+// Run:  . /path/to/qa-env.sh && node qa/qa-site.js
+// Starts `wrangler dev` (real Worker, fresh empty KV in a new temp dir) and dev-server.js itself; needs QA_ADMIN_ID / QA_ADMIN_PW.
 const { chromium } = require('playwright');
-const fs = require('fs'), path = require('path'), net = require('net'), { spawn } = require('child_process');
-const ROOT = path.resolve(__dirname, '..'), PORT = +process.env.PORT || 8787, BASE = `http://localhost:${PORT}`;
-const ID = process.env.ADMIN_ID, PW = process.env.QA_PW;
-if (!ID || !PW) { console.error('Set ADMIN_ID and QA_PW (see README)'); process.exit(2); }
+const fs = require('fs'), path = require('path');
+const L = require('./lib');
+const BASE = L.BASE, { ok, done } = L.reporter(), { admin } = L.creds('ADMIN'), ID = admin.id, PW = admin.pw;
 const SHOTS = path.join(__dirname, 'shots'); fs.mkdirSync(SHOTS, { recursive: true });
-const fail = []; const ok = (c, m) => { if (!c) fail.push(m); console.log((c ? 'PASS ' : 'FAIL ') + m); };
 const XSS = '<img src=x onerror=window.__x=1>';
-const up = () => new Promise(r => { const s = net.connect(PORT, '127.0.0.1'); s.on('connect', () => { s.destroy(); r(true); }); s.on('error', () => r(false)); });
-const wipe = () => fs.rmSync(path.join(ROOT, '.data'), { recursive: true, force: true });
 (async () => {
-  wipe(); let srv = null;
-  if (!(await up())) { srv = spawn('node', ['dev-server.js'], { cwd: ROOT, env: process.env, stdio: 'ignore' }); for (let i = 0; i < 50 && !(await up()); i++) await new Promise(r => setTimeout(r, 100)); }
+  const stack = await L.startStack();
   const browser = await chromium.launch(); const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 } });
   await ctx.route(/fonts\.(googleapis|gstatic)\.com/, r => r.fulfill({ status: 200, contentType: 'text/css', body: '' }));
   const page = await ctx.newPage(); const errs = [];
@@ -131,10 +126,10 @@ const wipe = () => fs.rmSync(path.join(ROOT, '.data'), { recursive: true, force:
 
   /* 10 logout */
   await page.click('[data-act=edMore]'); await page.click('[data-act=edLogout]'); await page.waitForSelector('#lid'); ok(true, 'logout returns to the login form');
-  const st = await page.evaluate(() => fetch('/api/content', { method: 'PUT', headers: { 'x-sds': '1', 'Content-Type': 'application/json' }, body: '{"content":{}}' }).then(r => r.status));
+  const st = await page.evaluate(() => fetch('/api/content', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: '{"content":{}}' }).then(r => r.status));
   ok(st === 401, 'after logout a PUT via fetch gets 401 (got ' + st + ')');
   const me = await page.evaluate(() => fetch('/api/me').then(r => r.json())); ok(me.loggedIn === false, '/api/me says logged out');
   ok(errs.filter(e => !/401|Failed to load resource/.test(e)).length === 0, 'no unexpected console errors on the main page ' + JSON.stringify(errs));
-  await browser.close(); if (srv) srv.kill(); wipe();
-  console.log(fail.length ? `\n${fail.length} FAILED` : '\nALL PASSED'); process.exit(fail.length ? 1 : 0);
+  await browser.close(); await stack.stop();
+  process.exit(done());
 })().catch(e => { console.error(e); process.exit(1); });

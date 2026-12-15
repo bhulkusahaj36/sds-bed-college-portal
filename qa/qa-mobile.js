@@ -1,26 +1,16 @@
-// Mobile QA (Pixel 7 + iPhone 13 emulation). Run:  . <qa-env.sh> && node qa/qa-mobile.js
-// Needs ADMIN_ID, ADMIN_PASS_HASH, SESSION_SECRET, INSECURE_COOKIE=1 and QA_PW in the environment. Starts dev-server.js if nothing listens on PORT.
+// Mobile QA (Pixel 7 + iPhone 13 emulation) for the public site and the admin editor. Run:  . /path/to/qa-env.sh && node qa/qa-mobile.js
+// Starts `wrangler dev` (fresh empty KV in a new temp dir) + dev-server.js itself, once per device. Needs QA_ADMIN_ID / QA_ADMIN_PW.
 const { chromium, devices } = require('playwright');
-const fs = require('fs'), path = require('path'), net = require('net'), { spawn } = require('child_process');
-const ROOT = path.resolve(__dirname, '..'), PORT = +process.env.PORT || 8787, BASE = `http://localhost:${PORT}`;
-const ID = process.env.ADMIN_ID, PW = process.env.QA_PW;
-if (!ID || !PW) { console.error('Set ADMIN_ID and QA_PW'); process.exit(2); }
+const fs = require('fs'), path = require('path');
+const L = require('./lib');
+const BASE = L.BASE, R = L.reporter(), ok = R.ok, { admin } = L.creds('ADMIN'), ID = admin.id, PW = admin.pw;
 const SHOTS = path.join(__dirname, 'shots'); fs.mkdirSync(SHOTS, { recursive: true });
-const fail = []; let tag = ''; const ok = (c, m) => { if (!c) fail.push(tag + m); console.log((c ? 'PASS ' : 'FAIL ') + tag + m); };
-const up = () => new Promise(r => { const s = net.connect(PORT, '127.0.0.1'); s.on('connect', () => { s.destroy(); r(true); }); s.on('error', () => r(false)); });
-const wipe = () => fs.rmSync(path.join(ROOT, '.data'), { recursive: true, force: true });
 const GU = 'પરીક્ષા સૂચના';
 
-/* page-side audits */
-const audit = () => ({
-  hs: document.documentElement.scrollWidth - document.documentElement.clientWidth,
-  smallInputs: [...document.querySelectorAll('input,select,textarea')].filter(e => e.offsetParent && parseFloat(getComputedStyle(e).fontSize) < 16).map(e => e.id || e.dataset.p || e.name),
-  smallBtns: [...document.querySelectorAll('button')].filter(e => { const r = e.getBoundingClientRect(); return r.width > 0 && r.height > 0 && (r.width < 44 - .5 || r.height < 44 - .5); }).map(e => (e.dataset.act || e.textContent.trim().slice(0, 12)) + ':' + Math.round(e.getBoundingClientRect().width) + 'x' + Math.round(e.getBoundingClientRect().height)),
-  smallLinks: [...document.querySelectorAll('#side a,.btn[href],.foot a,.brand')].filter(e => { const r = e.getBoundingClientRect(); return r.width > 0 && r.height > 0 && r.height < 44 - .5; }).map(e => e.textContent.trim().slice(0, 14) + ':' + Math.round(e.getBoundingClientRect().height))
-});
+const audit = L.audit;
 
 async function run(name, dev, srvShots) {
-  wipe(); tag = `[${name}] `;
+  R.setTag(`[${name}] `); const stack = await L.startStack();
   const browser = await chromium.launch(); const ctx = await browser.newContext({ ...dev });
   await ctx.route(/fonts\.(googleapis|gstatic)\.com/, r => r.fulfill({ status: 200, contentType: 'text/css', body: '' }));
   const page = await ctx.newPage(); const errs = []; page.on('pageerror', e => errs.push(e.message));
@@ -45,10 +35,8 @@ async function run(name, dev, srvShots) {
   const unoffH = await page.evaluate(() => document.querySelector('#unoff').getBoundingClientRect().height); ok(unoffH < 40, 'editor banner is one short line (' + Math.round(unoffH) + 'px)');
   if (srvShots) { await page.fill('#lid', ID); await page.fill('#lpw', 'definitely-wrong-password'); await page.click('#lbtn'); await page.waitForFunction(() => document.querySelector('#lerr').textContent.length > 0);
     ok(await page.evaluate(() => parseFloat(getComputedStyle(document.querySelector('#lerr')).fontSize)) >= 18, 'login error text is large'); await shot('mobile-login'); }
-  const loginResp = page.waitForResponse(r => r.url().endsWith('/api/login') && r.request().method() === 'POST' && r.ok());
-  await page.fill('#lid', ID); await page.fill('#lpw', PW); await page.click('#lbtn'); const lr = await loginResp;
-  ok(/Max-Age=2592000(;|$)/.test((await lr.allHeaders())['set-cookie'] || ''), 'session cookie Max-Age is 30 days (2592000)');
-  const ck = (await ctx.cookies()).find(c => c.name === 'sds_s'); ok(ck && Math.abs(ck.expires - Date.now() / 1000 - 30 * 86400) < 3600, 'cookie expiry in the browser is about 30 days');
+  await page.fill('#lid', ID); await page.fill('#lpw', PW); await page.click('#lbtn'); await page.waitForSelector('#edsave');
+  ok(await page.evaluate(() => !!localStorage.getItem('sds.tok')) && (await ctx.cookies()).length === 0, 'login token is kept on this device (localStorage), no cookie is set');
   await page.waitForSelector('#edsave');
 
   /* editor layout */
@@ -99,8 +87,8 @@ async function run(name, dev, srvShots) {
   await page.tap('#edsave'); await page.waitForTimeout(300);
   a = await page.evaluate(audit); ok(a.hs <= 0 && !a.smallBtns.length && !a.smallInputs.length, 'editor with open card: no h-scroll, buttons >= 44, inputs >= 16 ' + JSON.stringify(a));
   /* every section, every item field type */
-  for (const t of ['about', 'contact', 'faculty', 'events', 'programme', 'results', 'links']) {
-    await page.tap(`[data-act=edTab][data-v=${t}]`); if (['faculty', 'events', 'results', 'links'].includes(t)) await page.tap(`[data-act=edAdd][data-k=${t}]`); await page.waitForTimeout(150);
+  for (const t of ['about', 'contact', 'faculty', 'events', 'programme', 'results', 'links', 'trainees', 'attendance', 'marks']) {
+    await page.tap(`[data-act=edTab][data-v=${t}]`); if (['faculty', 'events', 'results', 'links'].includes(t)) await page.tap(`[data-act=edAdd][data-k=${t}]`); if (t === 'trainees') { await page.tap('[data-act=stAdd]'); await page.fill('[data-p="priv.students.0.name.gu"]', 'આરતી પટેલ'); } await page.waitForTimeout(150);
     a = await page.evaluate(audit); ok(a.hs <= 0 && !a.smallBtns.length && !a.smallInputs.length, `section ${t}: no h-scroll, buttons >= 44, inputs >= 16 ${JSON.stringify(a)}`);
   }
   await page.tap('[data-act=edTab][data-v=contact]');
@@ -122,14 +110,11 @@ async function run(name, dev, srvShots) {
     a = await page.evaluate(audit); ok(a.hs <= 0 && !a.smallBtns.length && !a.smallInputs.length && !a.smallLinks.length, `360px #/${h}: no overflow, tap sizes and fonts OK ${a.hs > 0 || a.smallBtns.length || a.smallInputs.length || a.smallLinks.length ? JSON.stringify(a) : ''}`);
   }
   ok(errs.length === 0, 'no page errors ' + JSON.stringify(errs));
-  await browser.close();
+  await browser.close(); await stack.stop();
 }
 
 (async () => {
-  wipe(); let srv = null;
-  if (!(await up())) { srv = spawn('node', ['dev-server.js'], { cwd: ROOT, env: process.env, stdio: 'ignore' }); for (let i = 0; i < 50 && !(await up()); i++) await new Promise(r => setTimeout(r, 100)); }
   await run('Pixel 7', devices['Pixel 7'], true);
   await run('iPhone 13', devices['iPhone 13'], false);
-  if (srv) srv.kill(); wipe();
-  console.log(fail.length ? `\n${fail.length} FAILED` : '\nALL PASSED'); process.exit(fail.length ? 1 : 0);
+  process.exit(R.done());
 })().catch(e => { console.error(e); process.exit(1); });

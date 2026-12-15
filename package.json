@@ -1,7 +1,15 @@
 {
   "name": "sds-bed-college-portal",
   "private": true,
-  "scripts": { "build": "sh build/parts/build.sh", "dev": "node dev-server.js" },
-  "dependencies": { "@vercel/blob": "^2.0.0" },
-  "engines": { "node": ">=20" }
+  "scripts": {
+    "build": "sh build/parts/build.sh",
+    "dev": "node dev-server.js",
+    "dev:api": "cd worker && npx wrangler dev --port 8788 --local"
+  },
+  "dependencies": {
+    "@vercel/blob": "^2.0.0"
+  },
+  "engines": {
+    "node": ">=20"
+  }
 }

@@ -5,7 +5,7 @@ account_id = "7a733b0cd9046ca75c5aa678292fd89e"
 workers_dev = true
 
 [vars]
-ADMIN_ID = "dineshpatelsds"
+
 ALLOWED_ORIGINS = "https://bhulkusahaj36.github.io,http://localhost:8787"
 
 [[kv_namespaces]]

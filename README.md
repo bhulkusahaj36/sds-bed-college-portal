@@ -7,51 +7,44 @@ The site is a single `index.html` (Gujarati first, English mode) that shows buil
 All editable text is shown as escaped text (never as HTML); links are only accepted if they start with `http://`, `https://`, `mailto:` or `tel:`.
 
 ## Layout
-- `build/parts/*` source parts; `sh build/parts/build.sh` joins them into `index.html`. Run it after every change (`npm run build`).
-- `api/` login, logout, me, content (serverless functions); `lib/` auth, schema (whitelist of editable fields), store, throttle.
-- `dev-server.js` serves the site and the API locally.
-- `build/parts-demo/` the old v1 role-portal demo (fictional people). **Not built.** Kept for reference only; `qa/legacy/` has its old tests.
+- `build/parts/*` source parts; `sh build/parts/build.sh` joins them into `index.html`. Run it after every change (`npm run build`). `06-editor.js` is the role-aware editor; `07-staff.js` has My profile, Trainees, Attendance and Marks.
+- `worker/index.js` the one backend (Cloudflare Worker); `lib/schema.js` whitelists every saved field (public content and the private staff data). The old Node API is in `legacy/`.
+- `dev-server.js` serves the site on :8787 and proxies `/api/*` to `wrangler dev` on :8788.
+- `build/parts-demo/` the old v1 role-portal demo (fictional people). **Not built.** `qa/legacy/` has its old tests.
+
+Roles: **admin** edits all public content and the staff data; **professor** edits only his own faculty entry (My profile) and the staff data (Trainees, Attendance, Marks). Staff data is private: it is never in `/api/content`, never on the public site, and `/api/private` needs a login.
 
 ## Run locally
 ```
-npm install
-node tools/make-admin.js my-login-id      # prints a password, hash and secret; copy them, do not commit them
-export ADMIN_ID=my-login-id ADMIN_PASS_HASH='scrypt$...' SESSION_SECRET='...' INSECURE_COOKIE=1
-node dev-server.js                        # http://localhost:8787
+cd worker && npx wrangler dev --port 8788 --local --persist-to "$(mktemp -d)"     # the Worker; test users come from worker/.dev.vars
+node dev-server.js                                                               # http://localhost:8787 (second terminal)
 ```
-`INSECURE_COOKIE=1` is for plain http on your own computer only. Without a Blob token, content is saved in `.data/` (git-ignored). Opened as a plain file (`file://`) the site works without the API and shows the built-in defaults.
+Opened as a plain file (`file://`) the site works without the API and shows the built-in defaults.
 
 ## Tests
 ```
-export QA_PW='<password that matches ADMIN_PASS_HASH>'
-node qa/qa-site.js          # needs playwright; starts the dev server itself if it is not running; wipes .data/
+. /path/to/qa-env.sh      # exports QA_ADMIN_ID/PW, QA_PROF_ID/PW, QA_PROF2_ID/PW (never commit it)
+node qa/qa-site.js        # public site + admin editor
+node qa/qa-mobile.js      # Pixel 7 and iPhone 13: no h-scroll, inputs >= 16px, taps >= 44px
+node qa/qa-roles.js       # roles, profile, trainees, attendance, marks, 409 conflict, privacy (writes qa/shots/*.png)
 ```
-It checks public pages, wrong password, login, add + save + view, XSS as literal text, `javascript:` links, history, session expiry keeping typed data, logout (PUT then gets 401), old routes falling back to home, no horizontal scroll at 360/1440, EN mode. Screenshots go to `qa/shots/`. Keep wrong-password attempts few: 10 failures in 30 minutes lock the login for everyone.
-
-## Deploy on Vercel
-1. Import this repo as a Vercel project (no build command; the output is the repo root).
-2. Storage: create a **Blob** store and connect it to the project (this adds `BLOB_READ_WRITE_TOKEN`). The last 30 saved versions are kept as the edit history.
-3. Run `node tools/make-admin.js <login-id>` on your computer. It prints a random password (give it only to the editor), `ADMIN_PASS_HASH` and `SESSION_SECRET`.
-4. In Project Settings, Environment Variables, set `ADMIN_ID`, `ADMIN_PASS_HASH` and `SESSION_SECRET` (do not set `INSECURE_COOKIE`). Redeploy.
-
-## Change the password
-Run `node tools/make-admin.js <login-id>` again, replace `ADMIN_PASS_HASH` (and `SESSION_SECRET`, which signs out everyone) in the Vercel environment variables, and redeploy.
+Each suite starts its own `wrangler dev` + `dev-server.js` with a fresh temp data dir (ports 8787/8788 must be free) and needs playwright. Keep wrong-password attempts few: 10 failures in 30 minutes lock the login for everyone.
 
 ## Passwords are never stored in git
-Only a salted scrypt hash lives in an environment variable on the host; the password itself is shown once by the script. `.env*` and `.data/` are git-ignored. Do not paste real passwords into the repo, issues or chat.
+Only salted password hashes live in Worker secrets / `worker/.dev.vars` (git-ignored); passwords are never in the repo. `.env*` and `.data/` are git-ignored. Do not paste real passwords into the repo, issues or chat.
 
 ## Live setup (current): GitHub Pages + Cloudflare Worker
 
 - The public site is served by GitHub Pages from `main`.
-- Login and saving go to the Cloudflare Worker `sds-college-api` (`worker/index.js`) at `https://sds-college-api.shjpatel21.workers.dev`. Content is stored in the KV namespace `sds-college-content`, which keeps the last 30 versions.
-- The page picks the Worker automatically when it is opened from `*.github.io`. Locally it uses `dev-server.js`.
-- The login ID is set in `worker/wrangler.toml` (`ADMIN_ID`). The password hash and the session key are Worker secrets, never stored in git.
-- Change the password:
+- Login, saving and the staff data go to the Cloudflare Worker `sds-college-api` (`worker/index.js`) at `https://sds-college-api.shjpatel21.workers.dev`.
+- Storage is the KV namespace `sds-college-content`. Public content (`latest`) and private staff data (`plat`) each keep their last 30 versions.
+- **Accounts:** the Worker secret `USERS` holds them as a JSON list of `{id, role, hash}` with PBKDF2 hashes. Roles:
+  - `admin`: whole public site and staff data.
+  - `professor`: own faculty profile, trainees, attendance and marks.
+- **Add a user or change a password:** write a temporary `users.json` **outside the repo** listing *all* users (`[{"id","role","password"}]`), run the command below, then delete the file.
   ```bash
-  cd worker && printf '%s' 'NEW-PASSWORD' | node make-hash.mjs | npx wrangler secret put ADMIN_PASS_HASH
+  cd worker && node make-users.mjs /path/users.json | npx wrangler secret put USERS
   ```
-- Log everyone out:
-  ```bash
-  node -e "process.stdout.write(require('crypto').randomBytes(36).toString('base64url'))" | npx wrangler secret put SESSION_SECRET
-  ```
-- Deploy Worker changes with `cd worker && npx wrangler deploy` (needs a Cloudflare API token).
+- **Log everyone out:** replace the `SESSION_SECRET` secret with new random text.
+- **Deploy Worker changes:** `cd worker && npx wrangler deploy`. This needs a Cloudflare API token.
+- **Secrets:** no password, hash or token is ever stored in git. `worker/.dev.vars` (local test users) is git-ignored.

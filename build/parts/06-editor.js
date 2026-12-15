@@ -1,9 +1,17 @@
 /* ===== EDITOR (#/editor): staff login + content forms. Talks only to /api/*; no secrets in the client. ===== */
-const ED = { stage: 'init', user: null, data: null, orig: '', tab: 'about', dirty: false, expired: false, busy: false, booting: false, offline: false, focus: null, bypass: false, cs: new WeakMap() };
+/* three save areas: pub = public site content (admin), prof = the professor's own faculty entry, priv = staff-only data (trainees, attendance, marks) */
+const ED = { stage: 'init', user: null, uid: null, role: '', data: null, orig: '', pubAt: 0, profile: null, profOrig: '', priv: null, privOrig: '', privAt: 0, tab: 'about', dirty: false, dirtyA: {}, conflict: null, bad: {}, ui: { q: '', batch: '', sem: '', attSum: false, newExam: false }, examId: '', attDate: '', expired: false, busy: false, booting: false, offline: false, focus: null, bypass: false, cs: new WeakMap() };
+const ROLES = { admin: ['એડમિન', 'Admin'], professor: ['પ્રાધ્યાપક', 'Professor'] };
+const roleLabel = r => { const x = ROLES[r] || ROLES.professor; return x[0] + ' / ' + x[1]; };
+const canon = o => JSON.stringify(o, (k, v) => v && typeof v === 'object' && !Array.isArray(v) ? Object.fromEntries(Object.keys(v).sort().map(x => [x, v[x]])) : v);
 const B = (g, e) => `${g} / ${e}`;
-const TABS = [['about', 'કૉલેજ વિશે', 'About'], ['contact', 'સંપર્ક', 'Contact'], ['faculty', 'અધ્યાપકો', 'Faculty'], ['notices', 'સૂચનાઓ', 'Notices'], ['events', 'કાર્યક્રમો', 'Events'], ['programme', 'અભ્યાસક્રમ', 'Programme'], ['results', 'પરિણામ', 'Results'], ['links', 'ઉપયોગી કડીઓ', 'Links']];
+const PUBTABS = [['about', 'કૉલેજ વિશે', 'About'], ['contact', 'સંપર્ક', 'Contact'], ['faculty', 'અધ્યાપકો', 'Faculty'], ['notices', 'સૂચનાઓ', 'Notices'], ['events', 'કાર્યક્રમો', 'Events'], ['programme', 'અભ્યાસક્રમ', 'Programme'], ['results', 'પરિણામ', 'Results'], ['links', 'ઉપયોગી કડીઓ', 'Links']];
+const STAFFTABS = [['trainees', 'તાલીમાર્થીઓ', 'Trainees'], ['attendance', 'હાજરી', 'Attendance'], ['marks', 'ગુણ', 'Marks']];
+const METAB = ['me', 'મારી પ્રોફાઇલ', 'My profile'];
+const tabsFor = r => r === 'admin' ? PUBTABS.concat(STAFFTABS) : [METAB].concat(STAFFTABS);
+const tabArea = t => STAFFTABS.some(x => x[0] === t) ? 'priv' : t === 'me' ? 'prof' : 'pub';
 const NEWITEM = {
-  faculty: () => ({ name: LS0(), role: LS0(), qual: LS0(), subjects: LS0(), exp: LS0(), bio: LS0() }),
+  faculty: () => ({ owner: '', name: LS0(), role: LS0(), qual: LS0(), subjects: LS0(), exp: LS0(), bio: LS0() }),
   notices: () => ({ date: '', title: LS0(), body: LS0(), link: '', pinned: false }),
   events: () => ({ date: '', title: LS0(), body: LS0() }),
   results: () => ({ year: '', text: LS0() }),
@@ -23,30 +31,37 @@ function normalize(content) {
   for (const k in NEWITEM) d[k] = (Array.isArray(d[k]) ? d[k] : []).map(it => fillItem(NEWITEM[k](), it));
   return d;
 }
-const getp = p => p.split('.').reduce((o, k) => o == null ? o : o[k], ED.data);
-function setp(p, v) { const ks = p.split('.'), last = ks.pop(); ks.reduce((o, k) => o[k], ED.data)[last] = v; }
+const PROFT = () => { const t = NEWITEM.faculty(); delete t.owner; return t; };
+/* data-p paths: "profile.*" and "priv.*" start at ED, everything else at the public content */
+const rootFor = p => /^(profile|priv)\./.test(p) ? ED : ED.data;
+const getp = p => p.split('.').reduce((o, k) => o == null ? o : o[k], rootFor(p));
+function setp(p, v) { const ks = p.split('.'), last = ks.pop(); ks.reduce((o, k) => o[k], rootFor(p))[last] = v; }
+function dirtyOf() { return { pub: ED.role === 'admin' && !!ED.data && canon(ED.data) !== ED.orig, prof: ED.role !== 'admin' && !!ED.profile && canon(ED.profile) !== ED.profOrig, priv: !!ED.priv && canon(ED.priv) !== ED.privOrig }; }
 function edMark() {
-  ED.dirty = !!ED.data && JSON.stringify(ED.data) !== ED.orig;
-  const s = $('#edstate'); if (s) s.innerHTML = ED.dirty ? `<i class="dot" aria-hidden="true"></i><span class="dirty">${B('ફેરફારો સાચવ્યા નથી', 'Unsaved changes')}</span>` : `<i class="dot ok" aria-hidden="true"></i><span class="saved">${B('બધું સાચવેલું છે', 'All saved')}</span>`;
+  const d = dirtyOf(); ED.dirtyA = d; ED.dirty = d.pub || d.prof || d.priv;
+  $$('.tabs button').forEach(b => { b.dataset.dirty = String(!!d[tabArea(b.dataset.v)]); });
+  const s = $('#edstate'); if (s) s.innerHTML = d[tabArea(ED.tab)] ? `<i class="dot" aria-hidden="true"></i><span class="dirty">${B('ફેરફારો સાચવ્યા નથી', 'Unsaved changes')}</span>` : `<i class="dot ok" aria-hidden="true"></i><span class="saved">${B('બધું સાચવેલું છે', 'All saved')}</span>`;
 }
 function edInput(el) {
-  if (ED.stage !== 'edit' || !ED.data) return;
+  if (ED.stage !== 'edit') return;
   const p = el.dataset.p; if (!p) return;
   setp(p, el.type === 'checkbox' ? el.checked : el.value); edMark();
   const e = $('[data-err-for="' + p + '"]'); if (e) e.textContent = '';
   if (el.tagName === 'TEXTAREA') grow(el);
   const m = p.match(/^(\w+)\.(\d+)\.(?:title|name|year|label)/); if (m) { const t = $(`[data-item="${m[1]}.${m[2]}"] .tt b`); if (t) t.textContent = itemPrev(m[1], +m[2]); }
+  const q = p.match(/^priv\.(students|exams)\.(\d+)\.(?:name|roll|date)/); if (q) { const t = $(`[data-item="${q[1]}.${q[2]}"] .tt b`); if (t) t.textContent = q[1] === 'students' ? stPrev(+q[2]) : exPrev(ED.priv.exams[+q[2]]); }
 }
 /* textareas grow as you type */
 function grow(t) { if (!t.offsetParent) return; t.style.height = 'auto'; t.style.height = (t.scrollHeight + 2) + 'px'; }
 const growAll = (r = document) => $$('textarea', r).forEach(grow);
 const isOpen = (it, arr) => ED.cs.has(it) ? ED.cs.get(it) : arr.length === 1;
+const listOf = k => k === 'students' ? ED.priv.students : k === 'exams' ? ED.priv.exams : ED.data[k];
 const itemPrev = (k, i) => { const it = ED.data[k][i]; return String(T(it.title) || T(it.name) || it.year || T(it.label) || '').slice(0, 60) || B('નામ વગર', 'Untitled'); };
-function openFor(p) { const m = String(p).match(/^(\w+)\.(\d+)\./); if (m && ED.data[m[1]] && ED.data[m[1]][+m[2]]) ED.cs.set(ED.data[m[1]][+m[2]], true); }
+function openFor(p) { p = String(p); let m = p.match(/^priv\.(students|exams)\.(\d+)\./); if (m) { const it = listOf(m[1])[+m[2]]; if (it) ED.cs.set(it, true); return; } m = p.match(/^(\w+)\.(\d+)\./); if (m && ED.data && ED.data[m[1]] && ED.data[m[1]][+m[2]]) ED.cs.set(ED.data[m[1]][+m[2]], true); }
 let eidN = 0;
 function ctl(p, o) {
   const id = 'e' + (++eidN), v = getp(p), mx = o.max ? ` maxlength="${o.max}"` : '';
-  const lg = /\.gu$/.test(p) ? ' lang="gu" autocapitalize="none" spellcheck="false"' : /\.en$/.test(p) ? ' lang="en" autocapitalize="sentences"' : '';
+  const lg = o.lower ? ' autocapitalize="none" autocorrect="off" spellcheck="false"' : /\.gu$/.test(p) ? ' lang="gu" autocapitalize="none" spellcheck="false"' : /\.en$/.test(p) ? ' lang="en" autocapitalize="sentences"' : '';
   if (o.area) return `<textarea id="${id}" data-p="${p}" rows="${o.rows || 4}"${mx} autocomplete="off"${lg}>${esc(v)}</textarea>`;
   const t = o.type || 'text', mode = o.mode || (t === 'url' ? 'url' : t === 'email' ? 'email' : t === 'tel' ? 'tel' : '');
   return `<input id="${id}" data-p="${p}" type="${t}" value="${esc(v)}"${mx}${mode ? ` inputmode="${mode}"` : ''} enterkeyhint="next" autocomplete="off"${t === 'url' || t === 'email' ? ' autocapitalize="none" autocorrect="off" spellcheck="false"' : lg}${o.ph ? ` placeholder="${esc(o.ph)}"` : ''}>`;
@@ -74,7 +89,7 @@ const SEC = {
     bi('contact.address', B('સરનામું', 'Address'), { area: 1, rows: 3, max: 400 }) + one('contact.phone', B('ફોન', 'Phone'), { type: 'tel', max: 60, ph: '+91 …' }) + one('contact.email', B('ઇમેઇલ', 'Email'), { type: 'email', max: 120, ph: 'name@example.com' }) +
     bi('contact.hours', B('સમય', 'Office hours'), { max: 200 }) + one('contact.mapUrl', B('નકશાની લિંક', 'Map link'), { type: 'url', max: 400, ph: 'https://…', hint: B('https:// થી શરૂ થવી જોઈએ', 'must start with https://') }),
   faculty: () => help('દરેક અધ્યાપક માટે “ઉમેરો” દબાવો. ઉપર/નીચે બટનથી ક્રમ બદલો. છેલ્લે “સાચવો” દબાવવાનું ભૂલશો નહીં.', 'Press “Add” for each faculty member. Use Up/Down to change the order. Remember to press Save at the end.') +
-    listSec('faculty', p => bi(p + '.name', B('નામ', 'Name'), { max: 120 }) + bi(p + '.role', B('હોદ્દો', 'Designation'), { max: 120 }) + bi(p + '.qual', B('લાયકાત', 'Qualification'), { max: 300 }) + bi(p + '.subjects', B('વિષયો', 'Subjects'), { max: 300 }) + bi(p + '.exp', B('અનુભવ', 'Experience'), { max: 120 }) + bi(p + '.bio', B('ટૂંકો પરિચય', 'Short bio'), { area: 1, rows: 3, max: 1500 })),
+    listSec('faculty', p => one(p + '.owner', 'લૉગિન ID (owner)', { max: 40, lower: 1, ph: 'prof1', hint: B('પ્રાધ્યાપકનું લૉગિન ID લખો — તે પોતાની પ્રોફાઇલ જાતે સુધારી શકશે. જાહેર સાઇટ પર દેખાતું નથી.', 'The professor’s login ID — they can then edit this entry themselves. Never shown on the public site.') }) + bi(p + '.name', B('નામ', 'Name'), { max: 120 }) + bi(p + '.role', B('હોદ્દો', 'Designation'), { max: 120 }) + bi(p + '.qual', B('લાયકાત', 'Qualification'), { max: 300 }) + bi(p + '.subjects', B('વિષયો', 'Subjects'), { max: 300 }) + bi(p + '.exp', B('અનુભવ', 'Experience'), { max: 120 }) + bi(p + '.bio', B('ટૂંકો પરિચય', 'Short bio'), { area: 1, rows: 3, max: 1500 })),
   notices: () => help('મહત્વની (pinned) સૂચનાઓ સૌથી ઉપર દેખાય છે, પછી નવી તારીખ પ્રમાણે. મુખ્ય પાના પર તાજી ૩ સૂચનાઓ દેખાય છે.', 'Pinned notices appear first, then newest first. The home page shows the latest 3.') +
     listSec('notices', p => dateF(p + '.date') + `<div class="f"><label class="check"><input type="checkbox" data-p="${p}.pinned" ${getp(p + '.pinned') ? 'checked' : ''}> ${B('મહત્વની — ઉપર બતાવો', 'Pinned — show at the top')}</label></div>` + bi(p + '.title', B('શીર્ષક', 'Title'), { max: 300 }) + bi(p + '.body', B('વિગત', 'Details'), { area: 1, rows: 4, max: 3000 }) + one(p + '.link', B('લિંક (વૈકલ્પિક)', 'Link (optional)'), { type: 'url', max: 400, ph: 'https://…', hint: B('https:// થી શરૂ થવી જોઈએ', 'must start with https://') })),
   events: () => help('આવનારા કાર્યક્રમો પહેલાં દેખાય છે, પછી જૂના.', 'Upcoming events are shown first, then past ones.') +
@@ -92,14 +107,16 @@ const loginForm = () => `<form data-form="login" class="card ed" style="max-widt
   <div class="f"><label for="lpw">${B('પાસવર્ડ', 'Password')}</label><div class="pw"><input id="lpw" name="password" type="password" autocomplete="current-password" autocapitalize="none" autocorrect="off" enterkeyhint="go">${eyeBtn()}</div></div>
   <div id="lerr" class="ferr lerr" role="alert" aria-live="assertive"></div>
   <button class="btn pri block" type="submit" id="lbtn">${icon('lock')} ${B('લૉગિન', 'Log in')}</button></form>`;
+const conflictBox = area => ED.conflict !== area ? '' : `<div class="alert" role="alert" id="cfl"><b>${B('બીજા કોઈએ હમણાં ફેરફાર સાચવ્યા છે', 'Someone else saved changes just now')}</b><br><span class="small">${B('તમારા ફેરફારો નીચે જેમ છે તેમ જ છે, ગુમ થયા નથી. તેમનું સંસ્કરણ લોડ કરશો તો તમારા ન સાચવેલા ફેરફારો બદલાઈ જશે — પહેલાં તમારું લખેલું નોંધી લો.', 'Your edits are still shown below, nothing is lost. Loading their version replaces your unsaved edits here — note down what you typed first.')}</span><div class="row mt"><button type="button" class="btn pri" data-act="cflLoad" data-area="${area}">${B('તેમનું સંસ્કરણ લોડ કરો', 'Load their version')}</button><button type="button" class="btn" data-act="cflKeep">${B('મારા ફેરફારો રાખો', 'Keep my edits')}</button></div></div>`;
 V.editor = () => {
   if (ED.stage === 'init') return `<div class="ed"><p class="muted">${B('તપાસી રહ્યા છીએ…', 'Checking…')}</p></div>`;
   if (ED.stage === 'login') return `<div class="ed">${h1(B('સ્ટાફ લૉગિન', 'Staff login'))}<p class="help">${B('આ ફક્ત કૉલેજના અધિકૃત સ્ટાફ માટે છે.', 'This page is only for authorised college staff.')}</p>${ED.offline ? `<div class="alert">${B('સર્વર સાથે જોડાઈ શકાતું નથી — સાઇટ સર્વર પરથી ખોલો (ફાઇલ તરીકે નહીં).', 'Cannot reach the server — open the site from the server (not as a local file).')}</div>` : ''}${loginForm()}<p><a href="#/">← ${B('સાઇટ પર પાછા', 'Back to the site')}</a></p></div>`;
-  const tab = TABS.find(t => t[0] === ED.tab) || TABS[0];
-  return `<div class="ed">${h1(B('સાઇટની માહિતી સંપાદિત કરો', 'Edit site content'))}
+  const tabs = tabsFor(ED.role), tab = tabs.find(t => t[0] === ED.tab) || tabs[0]; ED.tab = tab[0];
+  const dd = ED.dirtyA || {};
+  return `<div class="ed">${h1(ED.role === 'admin' ? B('સાઇટ અને સ્ટાફ માહિતી', 'Site and staff data') : B('સ્ટાફ વિભાગ', 'Staff area'))}
   ${ED.expired ? `<div class="alert" role="alert">${B('સત્ર પૂરું થયું — ફરી લૉગિન કરો. તમે લખેલી માહિતી સલામત છે.', 'Session expired — log in again. What you typed is kept.')}</div>${loginForm()}` : ''}
-  <div class="tabs" role="tablist" aria-label="${B('વિભાગો', 'Sections')}">${TABS.map(t => `<button type="button" role="tab" data-act="edTab" data-v="${t[0]}" aria-selected="${t[0] === tab[0]}">${t[1]}<small>${t[2]}</small></button>`).join('')}</div>
-  <h2 class="sec">${tab[1]} / ${tab[2]}</h2>${SEC[tab[0]]()}
+  <div class="tabs" role="tablist" aria-label="${B('વિભાગો', 'Sections')}">${tabs.map(t => `<button type="button" role="tab" data-act="edTab" data-v="${t[0]}" data-dirty="${!!dd[tabArea(t[0])]}" aria-selected="${t[0] === tab[0]}">${t[1]}<small>${t[2]}</small></button>`).join('')}</div>
+  <h2 class="sec">${tab[1]} / ${tab[2]}</h2>${conflictBox(tabArea(tab[0]))}${SEC[tab[0]]()}
   <div class="edbar" id="edbar"><button type="button" class="btn pri save" data-act="edSave" id="edsave">${icon('save')}<span class="sl"><span>${B('સાચવો', 'Save')}</span><span id="edstate"></span></span></button><button type="button" class="btn more" data-act="edMore" aria-haspopup="dialog" aria-label="${B('વધુ', 'More')}">⋯</button></div></div>`;
 };
 /* after each render: start the session check, restore focus, refresh the status text */
@@ -112,20 +129,37 @@ function edPost() {
   }
   if (ED.focus) { const el = $('[data-p="' + ED.focus + '"]'); ED.focus = null; if (el) setTimeout(() => { el.focus({ preventScroll: true }); el.scrollIntoView({ block: 'center' }); }, 0); }
 }
-const J = { 'Content-Type': 'application/json', 'x-sds': '1' };
+const J = { 'Content-Type': 'application/json' };
 async function edBoot() {
   if (ED.booting) return; ED.booting = true;
   try {
     if (location.protocol === 'file:') throw new Error('file');
     const r = await apiFetch('/api/me', { cache: 'no-store' }); const j = await r.json();
-    if (j && j.loggedIn) { ED.user = j.id; await edLoad(); } else ED.stage = 'login';
+    if (j && j.loggedIn) { ED.user = j.id; ED.role = j.role; await edLoad(); } else ED.stage = 'login';
   } catch (e) { ED.stage = 'login'; ED.offline = true; }
   ED.booting = false; if (route().path === 'editor') render();
 }
-async function edLoad() {
-  const r = await apiFetch('/api/content', { cache: 'no-store' });
+async function privLoad() {
+  const r = await apiFetch('/api/private', { cache: 'no-store' });
   if (!r.ok) throw new Error('load');
-  const j = await r.json(); ED.data = normalize(j.content); ED.orig = JSON.stringify(ED.data); ED.dirty = false; ED.stage = 'edit'; ED.expired = false;
+  const j = await r.json(); ED.priv = normPriv(j.content); ED.privAt = j.at || 0; ED.privOrig = canon(ED.priv); ED.bad = {};
+}
+async function pubLoad() {
+  const r = await apiFetch('/api/content?full=1', { cache: 'no-store' });
+  if (!r.ok) throw new Error('load');
+  const j = await r.json(); ED.data = normalize(j.content); ED.pubAt = j.at || 0; ED.orig = canon(ED.data);
+}
+async function profLoad() {
+  const r = await apiFetch('/api/profile', { cache: 'no-store' });
+  if (!r.ok) throw new Error('load');
+  const j = await r.json(); ED.profile = fillItem(PROFT(), j.profile); ED.profOrig = canon(ED.profile);
+}
+async function edLoad() {
+  ED.data = ED.profile = ED.priv = null;
+  if (ED.role === 'admin') await pubLoad(); else await profLoad();
+  await privLoad();
+  ED.uid = ED.user; ED.stage = 'edit'; ED.expired = false; ED.conflict = null; ED.dirty = false; ED.dirtyA = {};
+  ED.tab = tabsFor(ED.role)[0][0]; ED.examId = ''; ED.attDate = today(); ED.ui = { q: '', batch: '', sem: '', attSum: false, newExam: false };
 }
 const loginErr = m => { const e = $('#lerr'); if (e) e.textContent = m; };
 FORMS.login = async (f, d) => {
@@ -135,9 +169,9 @@ FORMS.login = async (f, d) => {
   try {
     const r = await apiFetch('/api/login', { method: 'POST', headers: J, body: JSON.stringify({ id, password: pw }) });
     if (r.ok) {
-      const j = await r.json(); ED.user = j.id || id; ED.offline = false;
-      if (ED.data) { ED.expired = false; ED.stage = 'edit'; render(); toast(B('ફરી લૉગિન થયું — હવે “સાચવો” દબાવો', 'Logged in again — now press Save'), 'ok'); }
-      else { await edLoad(); render(); }
+      const j = await r.json(); const same = ED.stage === 'edit' && ED.uid === (j.id || id) && ED.role === j.role; ED.user = j.id || id; ED.role = j.role; ED.offline = false;
+      if (same) { ED.expired = false; ED.stage = 'edit'; render(); toast(B('ફરી લૉગિન થયું — હવે “સાચવો” દબાવો', 'Logged in again — now press Save'), 'ok'); }
+      else { ED.stage = 'init'; await edLoad(); render(); }
       return;
     }
     $('#lpw').value = '';
@@ -148,10 +182,10 @@ FORMS.login = async (f, d) => {
   finally { const b = $('#lbtn'); if (b) b.disabled = false; }
 };
 ACT.pwEye = el => { const i = $('#lpw'); if (!i) return; const show = i.type === 'password'; i.type = show ? 'text' : 'password'; el.setAttribute('aria-pressed', String(show)); el.setAttribute('aria-label', show ? B('પાસવર્ડ છુપાવો', 'Hide password') : B('પાસવર્ડ બતાવો', 'Show password')); };
-ACT.edTab = el => { ED.tab = el.dataset.v; render(); window.scrollTo({ top: 0, behavior: 'instant' }); };
+ACT.edTab = el => { ED.tab = el.dataset.v; ED.ui.attSum = false; render(); window.scrollTo({ top: 0, behavior: 'instant' }); };
 ACT.edToggle = el => {
   const c = el.closest('.item'), [k, i] = c.dataset.item.split('.'), o = c.dataset.open !== 'true';
-  ED.cs.set(ED.data[k][+i], o); c.dataset.open = o; el.setAttribute('aria-expanded', String(o)); if (o) growAll(c);
+  ED.cs.set(listOf(k)[+i], o); c.dataset.open = o; el.setAttribute('aria-expanded', String(o)); if (o) growAll(c);
 };
 ACT.edAdd = el => { const k = el.dataset.k; if (ED.data[k].length >= MAXN[k]) return; const arr = ED.data[k]; arr.forEach(x => ED.cs.set(x, isOpen(x, arr))); const it = NEWITEM[k](); if (k === 'notices') it.date = today(); ED.cs.set(it, true); arr.push(it); ED.focus = `${k}.${ED.data[k].length - 1}.${FIRSTF[k]}`; edMark(); rerender(); };
 ACT.edMove = el => { const k = el.dataset.k, i = +el.dataset.i, j = i + +el.dataset.d, a = ED.data[k]; if (j < 0 || j >= a.length) return; [a[i], a[j]] = [a[j], a[i]]; edMark(); rerender(); const m = $(`[data-item="${k}.${j}"]`); if (m && m.scrollIntoView) m.scrollIntoView({ block: 'center' }); };
@@ -165,55 +199,100 @@ function edValidate() {
   let b = chk('contact.mapUrl', 'contact', B('નકશાની લિંક', 'Map link')); if (b) return b;
   for (let i = 0; i < ED.data.notices.length; i++) if ((b = chk(`notices.${i}.link`, 'notices', `${B('સૂચના', 'Notice')} ${i + 1}`))) return b;
   for (let i = 0; i < ED.data.links.length; i++) if ((b = chk(`links.${i}.url`, 'links', `${B('કડી', 'Link')} ${i + 1}`))) return b;
+  const seen = new Set();
+  for (let i = 0; i < ED.data.faculty.length; i++) {
+    const f = ED.data.faculty[i]; f.owner = f.owner.trim().toLowerCase(); const p = `faculty.${i}.owner`, nm = `${B('અધ્યાપક', 'Faculty member')} ${i + 1}`;
+    if (f.owner && !/^[a-z0-9._-]{1,40}$/.test(f.owner)) return { p, tab: 'faculty', msg: `${nm}: ${B('લૉગિન ID માં ફક્ત અંગ્રેજી અક્ષરો, આંકડા . _ - જ હોઈ શકે', 'the login ID can only have English letters, digits . _ -')}` };
+    if (f.owner && seen.has(f.owner)) return { p, tab: 'faculty', msg: `${nm}: ${B('આ લૉગિન ID બીજા અધ્યાપકને પહેલેથી આપ્યું છે', 'this login ID is already linked to another entry')}` };
+    seen.add(f.owner);
+  }
   return null;
 }
 const expire = () => { ED.expired = true; ED.user = null; if (route().path === 'editor') { rerender(); window.scrollTo(0, 0); } };
+const savedToast = at => { const t = new Date(at || Date.now()).toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' }); toast(`સાચવ્યું ✓ ${t} / Saved ✓ ${t}`, 'ok'); };
+/* one Save button: saves the area the current tab belongs to */
 ACT.edSave = async () => {
-  if (ED.busy || ED.stage !== 'edit') return;
-  const bad = edValidate();
-  if (bad) { ED.tab = bad.tab; ED.focus = bad.p; openFor(bad.p); render(); const e = $('[data-err-for="' + bad.p + '"]'); if (e) e.textContent = bad.msg; toast(bad.msg, 'bad'); return; }
+  if (ED.busy || ED.stage !== 'edit') return false;
+  let done = false;
+  const area = tabArea(ED.tab); let url, body, bad;
+  if (area === 'pub') {
+    bad = edValidate();
+    url = '/api/content'; body = { content: ED.data, baseAt: ED.pubAt };
+  } else if (area === 'prof') {
+    bad = !(ED.profile.name.gu.trim() || ED.profile.name.en.trim()) ? { p: 'profile.name.gu', tab: 'me', msg: B('નામ લખો', 'Enter your name') } : null;
+    url = '/api/profile'; body = { profile: ED.profile };
+  } else {
+    bad = privValidate();
+    url = '/api/private'; body = { content: ED.priv, baseAt: ED.privAt };
+  }
+  if (bad) {
+    ED.tab = bad.tab; ED.focus = bad.p; if (bad.ex) { ED.examId = bad.ex; ED.ui.batch = ED.ui.sem = ''; } openFor(bad.p); render();
+    const e = $('[data-err-for="' + bad.p + '"]'); if (e) e.textContent = bad.msg; toast(bad.msg, 'bad');
+    if (bad.mk) { const m = $('[data-m="mark"][data-s="' + bad.mk + '"]'); if (m) { m.focus({ preventScroll: true }); m.scrollIntoView({ block: 'center' }); } }
+    return false;
+  }
   ED.busy = true; const sb = $('#edsave'); if (sb) sb.disabled = true;
   try {
-    const r = await apiFetch('/api/content', { method: 'PUT', headers: J, body: JSON.stringify({ content: ED.data }) });
+    const r = await apiFetch(url, { method: 'PUT', headers: J, body: JSON.stringify(body) });
     if (r.ok) {
-      const j = await r.json().catch(() => ({})); ED.orig = JSON.stringify(ED.data); C = mergeC(DEFAULTS(), ED.data); CONTENT_AT = j.at || Date.now(); ED.expired = false; edMark();
-      const t = new Date(j.at || Date.now()).toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' });
-      toast(`સાચવ્યું ✓ ${t} / Saved ✓ ${t}`, 'ok');
+      const j = await r.json().catch(() => ({}));
+      if (area === 'pub') { ED.orig = canon(ED.data); ED.pubAt = j.at || ED.pubAt; C = mergeC(DEFAULTS(), Object.assign({}, ED.data, { faculty: ED.data.faculty.map(({ owner, ...f }) => f) })); CONTENT_AT = j.at || Date.now(); }
+      else if (area === 'prof') { ED.profOrig = canon(ED.profile); loadContent(); }
+      else { ED.privOrig = canon(ED.priv); ED.privAt = j.at || ED.privAt; }
+      if (ED.conflict === area) ED.conflict = null;
+      ED.expired = false; edMark(); if (route().path === 'editor') { const c = $('#cfl'); if (c) c.remove(); } savedToast(j.at); done = true;
     } else if (r.status === 401) { expire(); toast(B('સત્ર પૂરું થયું, ફરી લૉગિન કરો', 'Session expired, log in again'), 'bad'); }
+    else if (r.status === 409) { ED.conflict = area; rerender(); const c = $('#cfl'); if (c && c.scrollIntoView) c.scrollIntoView({ block: 'center' }); toast(B('બીજા કોઈએ હમણાં ફેરફાર સાચવ્યા છે', 'Someone else saved changes just now'), 'bad'); }
+    else if (r.status === 403) toast(B('આ ભૂમિકાને આની પરવાનગી નથી', 'Your role is not allowed to do this'), 'bad');
     else if (r.status === 413) toast(B('માહિતી ખૂબ મોટી છે', 'The content is too large'), 'bad');
     else toast(B('સાચવી શકાયું નહીં, ફરી પ્રયત્ન કરો', 'Could not save, please try again') + ' (' + r.status + ')', 'bad');
   } catch (e) { toast(B('સર્વર સાથે જોડાઈ શકાતું નથી — માહિતી હજી અહીં છે', 'Cannot reach the server — your text is still here'), 'bad'); }
   finally { ED.busy = false; const b = $('#edsave'); if (b) b.disabled = false; }
+  return done;
+};
+/* conflict: offer their version; never merge silently */
+ACT.cflKeep = () => { ED.conflict = null; rerender(); };
+ACT.cflLoad = el => {
+  const area = el.dataset.area;
+  confirmDlg(B('તેમનું સંસ્કરણ લોડ કરવું?', 'Load their version?'), B('અહીંના તમારા ન સાચવેલા ફેરફારો તેમના સંસ્કરણથી બદલાઈ જશે.', 'Your unsaved edits in this area will be replaced by their version.'), B('લોડ કરો', 'Load'), async () => {
+    try { if (area === 'pub') await pubLoad(); else await privLoad(); ED.conflict = null; rerender(); toast(B('તેમનું સંસ્કરણ લોડ થયું', 'Their version is loaded'), 'ok'); }
+    catch (e) { toast(B('લોડ ન થયું', 'Could not load'), 'bad'); }
+  }, null, true);
 };
 ACT.edView = () => { closeDlg(); location.hash = '#/'; };
-ACT.edMore = () => openDlg(B('વધુ', 'More'), `<p class="small muted mb0">${B('લૉગિન', 'Logged in as')}: <b>${esc(ED.user || '—')}</b></p>
+ACT.edMore = () => openDlg(B('વધુ', 'More'), `<p class="small muted mb0">${B('લૉગિન', 'Logged in as')}: <b>${esc(ED.user || '—')}</b> · ${esc(roleLabel(ED.role))}</p>
   <button type="button" class="btn" data-act="edView">${icon('ext')} ${B('સાઇટ જુઓ', 'View site')}</button>
   <button type="button" class="btn" data-act="edHist">${icon('clockback')} ${B('ઇતિહાસ', 'History')}</button>
   <button type="button" class="btn ghost" data-act="edLogout">${icon('out')} ${B('લૉગઆઉટ', 'Logout')}</button>
   <p class="small muted mb0">તમારા ફોનમાં 30 દિવસ લૉગિન રહેશે; બીજાના ફોન પર હોય તો લૉગઆઉટ કરો<br>Stays logged in for 30 days; log out if using someone else's phone</p>
   <div class="tip"><b>${icon('plus')} હોમ સ્ક્રીન પર ઉમેરો / Add to Home screen</b><ol><li>Chrome: ઉપર જમણે ⋮ દબાવો<br><span class="muted">Chrome: tap ⋮ (top right)</span></li><li>“હોમ સ્ક્રીન પર ઉમેરો” → “ઉમેરો”<br><span class="muted">“Add to Home screen” → “Add”</span></li></ol></div>`,
   `<button type="button" class="btn ghost" data-act="closeDlg">${B('બંધ કરો', 'Close')}</button>`, { sheet: true });
+/* history is per area: admin on a public tab sees the site history; everything else sees the staff-data history */
+const histArea = () => ED.role === 'admin' && tabArea(ED.tab) === 'pub' ? 'pub' : 'priv';
 ACT.edHist = async () => {
+  const area = histArea(), nm = area === 'pub' ? B('સાઇટની માહિતી', 'Site content') : B('સ્ટાફ ડેટા (તાલીમાર્થી, હાજરી, ગુણ)', 'Staff data (trainees, attendance, marks)');
   try {
-    const r = await apiFetch('/api/content?history=1', { cache: 'no-store' });
+    const r = await apiFetch((area === 'pub' ? '/api/content' : '/api/private') + '?history=1', { cache: 'no-store' });
     if (r.status === 401) { expire(); toast(B('સત્ર પૂરું થયું, ફરી લૉગિન કરો', 'Session expired, log in again'), 'bad'); return; }
     if (!r.ok) throw new Error(r.status); const v = (await r.json()).versions || [];
-    openDlg(B('ઇતિહાસ', 'History'), v.length ? `<p class="small muted">${B('જૂનું સંસ્કરણ ફોર્મમાં લોડ થશે; પછી “સાચવો” દબાવો.', 'An old version is loaded into the form; then press Save.')}</p><ul class="hist">${v.map((x, i) => `<li><span>${esc(fmtDT(x.at))}${i === 0 ? ` <span class="chip ok">${B('વર્તમાન', 'Current')}</span>` : ''}</span><button type="button" class="btn sm" data-act="edRestore" data-at="${esc(x.at)}">${B('પાછું લાવો', 'Restore')}</button></li>`).join('')}</ul>` : `<p>${B('હજી કોઈ સંસ્કરણ સાચવ્યું નથી.', 'No saved versions yet.')}</p>`, `<button class="btn ghost" data-act="closeDlg">${B('બંધ કરો', 'Close')}</button>`);
+    openDlg(B('ઇતિહાસ', 'History'), `<p class="small"><b>${nm}</b></p>` + (v.length ? `<p class="small muted">${B('જૂનું સંસ્કરણ ફોર્મમાં લોડ થશે; પછી “સાચવો” દબાવો.', 'An old version is loaded into the form; then press Save.')}</p><ul class="hist">${v.map((x, i) => `<li><span>${esc(fmtDT(x.at))}${i === 0 ? ` <span class="chip ok">${B('વર્તમાન', 'Current')}</span>` : ''}</span><button type="button" class="btn sm" data-act="edRestore" data-area="${area}" data-at="${esc(x.at)}">${B('પાછું લાવો', 'Restore')}</button></li>`).join('')}</ul>` : `<p>${B('હજી કોઈ સંસ્કરણ સાચવ્યું નથી.', 'No saved versions yet.')}</p>`), `<button class="btn ghost" data-act="closeDlg">${B('બંધ કરો', 'Close')}</button>`);
   } catch (e) { toast(B('ઇતિહાસ લોડ ન થયો', 'Could not load history'), 'bad'); }
 };
 ACT.edRestore = async el => {
+  const area = el.dataset.area === 'pub' ? 'pub' : 'priv';
   try {
-    const r = await apiFetch('/api/content?restore=' + encodeURIComponent(el.dataset.at), { cache: 'no-store' });
+    const r = await apiFetch((area === 'pub' ? '/api/content' : '/api/private') + '?restore=' + encodeURIComponent(el.dataset.at), { cache: 'no-store' });
     if (r.status === 401) { closeDlg(); expire(); return; }
     if (!r.ok) throw new Error(r.status); const j = await r.json();
-    ED.data = normalize(j.content); closeDlg(); edMark(); render(); toast(B('ફોર્મમાં લોડ થયું — લાગુ કરવા “સાચવો” દબાવો', 'Loaded into the form — press Save to apply'), 'ok');
+    if (area === 'pub') ED.data = normalize(j.content); else { ED.priv = normPriv(j.content); ED.bad = {}; }
+    closeDlg(); edMark(); render(); toast(B('ફોર્મમાં લોડ થયું — લાગુ કરવા “સાચવો” દબાવો', 'Loaded into the form — press Save to apply'), 'ok');
   } catch (e) { toast(B('સંસ્કરણ લોડ ન થયું', 'Could not load that version'), 'bad'); }
 };
 ACT.edLogout = () => {
   closeDlg();
   const out = async () => {
     try { await apiFetch('/api/logout', { method: 'POST', headers: J }); } catch (e) { }
-    ED.stage = 'login'; ED.user = null; ED.data = null; ED.orig = ''; ED.dirty = false; ED.expired = false; ED.tab = 'about';
+    ED.stage = 'login'; ED.user = ED.uid = null; ED.role = ''; ED.data = ED.profile = ED.priv = null; ED.orig = ED.profOrig = ED.privOrig = ''; ED.dirty = false; ED.dirtyA = {}; ED.conflict = null; ED.expired = false; ED.tab = 'about';
     render(); toast(B('લૉગઆઉટ થયા', 'Logged out'), 'ok');
   };
   if (ED.dirty) confirmDlg(B('લૉગઆઉટ?', 'Log out?'), B('ફેરફારો સાચવ્યા નથી. છતાં લૉગઆઉટ કરવું છે?', 'You have unsaved changes. Log out anyway?'), B('લૉગઆઉટ', 'Log out'), out, null, true); else out();
@@ -229,20 +308,20 @@ function navGuard(prev, next) {
 /* phone keyboard: keep the focused field visible, lift the fixed bar over the keyboard (iOS), Enter = next field */
 let focT = 0;
 const keepVisible = el => { if (document.activeElement === el && el.scrollIntoView) el.scrollIntoView({ block: 'center', behavior: 'smooth' }); };
-document.addEventListener('focusin', e => { const el = e.target; if (!(el.matches && el.matches('#main [data-p],#main #lid,#main #lpw'))) return; clearTimeout(focT); focT = setTimeout(() => keepVisible(el), 350); });
+document.addEventListener('focusin', e => { const el = e.target; if (!(el.matches && el.matches('#main [data-p],#main [data-m],#main #lid,#main #lpw'))) return; clearTimeout(focT); focT = setTimeout(() => keepVisible(el), 350); });
 if (window.visualViewport) {
   const vv = window.visualViewport;
   const upd = () => {
     const kb = vv.scale > 1.01 ? 0 : Math.max(0, Math.round(innerHeight - vv.height * vv.scale - vv.offsetTop));
     document.documentElement.style.setProperty('--kb', kb + 'px');
-    const a = document.activeElement; if (kb > 0 && a && a.matches && a.matches('#main [data-p],#main #lid,#main #lpw')) { clearTimeout(focT); focT = setTimeout(() => keepVisible(a), 120); }
+    const a = document.activeElement; if (kb > 0 && a && a.matches && a.matches('#main [data-p],#main [data-m],#main #lid,#main #lpw')) { clearTimeout(focT); focT = setTimeout(() => keepVisible(a), 120); }
   };
   vv.addEventListener('resize', upd); vv.addEventListener('scroll', upd);
 }
 document.addEventListener('keydown', e => {
   if (e.key !== 'Enter' || e.isComposing) return; const el = e.target;
-  if (!(el.matches && el.matches('#main input[data-p]')) || el.type === 'checkbox' || el.type === 'date') return;
-  e.preventDefault(); const all = $$('#main [data-p]').filter(x => x.offsetParent && x.type !== 'checkbox'), n = all[all.indexOf(el) + 1]; if (n) n.focus(); else el.blur();
+  if (!(el.matches && el.matches('#main input[data-p],#main input[data-m]')) || el.type === 'checkbox' || el.type === 'date') return;
+  e.preventDefault(); const all = $$('#main [data-p],#main [data-m]').filter(x => x.offsetParent && x.type !== 'checkbox'), n = all[all.indexOf(el) + 1]; if (n) n.focus(); else el.blur();
 });
 if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => growAll());
 window.addEventListener('beforeunload', e => { if (ED.dirty) { e.preventDefault(); e.returnValue = ''; } });
