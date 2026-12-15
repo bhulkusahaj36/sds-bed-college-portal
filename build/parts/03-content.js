@@ -20,6 +20,10 @@ const DEFAULTS = () => ({
   results: [], links: []
 });
 let C = DEFAULTS(), CONTENT_AT = 0;
+/* public content is remembered on this device: a repeat visit paints at once from it, then refreshes in the background.
+   CONTENT_STATE: 'loading' (first visit, nothing cached yet) | 'ok' | 'fail' (could not load and nothing cached) */
+const PUBKEY = 'sds.pubc';
+let CONTENT_STATE = location.protocol === 'file:' ? 'ok' : 'loading';
 const isLS = o => o && typeof o === 'object' && !Array.isArray(o) && ('gu' in o || 'en' in o);
 /* merge live over defaults: an empty live value keeps the default; arrays from live replace defaults */
 function mergeC(def, live) {
@@ -36,16 +40,29 @@ const tx = v => esc(T(v));
 const URLOK = /^(https?:\/\/|mailto:|tel:)/i;
 const safeUrl = u => { u = String(u == null ? '' : u).trim(); return URLOK.test(u) && !/[\s<>"]/.test(u) ? u : ''; };
 const link = (u, label) => { const s = safeUrl(u); const ext = /^https?:/i.test(s); return s ? `<a href="${esc(s)}" rel="noopener noreferrer"${ext ? ' target="_blank"' : ''}>${esc(label)}</a>` : esc(label); };
-const SOON = () => `<div class="empty">${L('વિગતો ટૂંક સમયમાં ઉમેરાશે', 'Details will be added soon')}</div>`;
+const SKEL = () => `<div class="card skel-card" role="status" aria-busy="true" aria-label="${esc(L('લોડ થઈ રહ્યું છે', 'Loading'))}"><div class="skel l1"></div><div class="skel l2"></div><div class="skel l3"></div></div>`;
+const SOON = () => CONTENT_STATE === 'loading' ? SKEL() + SKEL()
+  : CONTENT_STATE === 'fail' ? `<div class="empty retry" role="alert"><span>${L('માહિતી લોડ થઈ શકી નથી. ઇન્ટરનેટ તપાસીને ફરી પ્રયાસ કરો.', 'Could not load the latest information. Check your internet and try again.')}</span><button type="button" class="btn" data-act="retryContent">${L('ફરી પ્રયાસ', 'Try again')}</button></div>`
+  : `<div class="empty">${L('વિગતો ટૂંક સમયમાં ઉમેરાશે', 'Details will be added soon')}</div>`;
 const byDateDesc = (a, b) => (b.date || '').localeCompare(a.date || '');
 const sortedNotices = () => C.notices.slice().sort((a, b) => (b.pinned === true) - (a.pinned === true) || byDateDesc(a, b));
 const sortedEvents = () => { const t = today(); const up = C.events.filter(e => e.date && e.date >= t).sort((a, b) => a.date.localeCompare(b.date)); const rest = C.events.filter(e => !(e.date && e.date >= t)).sort(byDateDesc); return up.concat(rest); };
+function loadCached() {
+  try { const o = JSON.parse(localStorage.getItem(PUBKEY) || 'null'); if (o && o.content && typeof o.content === 'object') { C = mergeC(DEFAULTS(), o.content); CONTENT_AT = o.at || 0; CONTENT_STATE = 'ok'; } } catch (e) { }
+}
 async function loadContent() {
   if (location.protocol === 'file:') return;
   try {
-    const ctl = new AbortController(), tm = setTimeout(() => ctl.abort(), 8000);
+    const ctl = new AbortController(), tm = setTimeout(() => ctl.abort(), 12000);
     const r = await apiFetch('/api/content', { cache: 'no-store', signal: ctl.signal }); clearTimeout(tm);
-    if (!r.ok) return; const d = await r.json();
-    if (d && d.content && typeof d.content === 'object') { C = mergeC(DEFAULTS(), d.content); CONTENT_AT = d.at || 0; if (!(typeof ED !== 'undefined' && route().path === 'editor')) rerender(); }
-  } catch (e) { /* built-in defaults stay, silently */ }
+    if (!r.ok) throw new Error('http');
+    const d = await r.json(); const was = CONTENT_STATE;
+    if (d && d.content && typeof d.content === 'object') {
+      const changed = d.at !== CONTENT_AT || was !== 'ok'; C = mergeC(DEFAULTS(), d.content); CONTENT_AT = d.at || 0; CONTENT_STATE = 'ok';
+      try { localStorage.setItem(PUBKEY, JSON.stringify({ at: CONTENT_AT, content: d.content })); } catch (e) { }
+      if (changed && !(typeof ED !== 'undefined' && route().path === 'editor')) rerender();
+    } else { CONTENT_STATE = 'ok'; if (was !== 'ok' && !(typeof ED !== 'undefined' && route().path === 'editor')) rerender(); }
+  } catch (e) { /* cached or built-in content stays; with nothing cached the pages say so and offer Try again */
+    if (CONTENT_STATE === 'loading') { CONTENT_STATE = 'fail'; if (!(typeof ED !== 'undefined' && route().path === 'editor')) rerender(); }
+  }
 }

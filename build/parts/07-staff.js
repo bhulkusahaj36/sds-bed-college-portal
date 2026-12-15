@@ -28,11 +28,11 @@ function stMatch(s, o = {}) {
 const visRows = () => stSort(ED.priv.students.filter(s => stMatch(s, { active: 1 })));
 const parseNum = raw => { const t = toAscii(String(raw)).trim().replace(',', '.'); return /^\d+(\.\d+)?$/.test(t) ? Math.round(parseFloat(t) * 100) / 100 : NaN; };
 const pctTxt = n => String(Math.round(n * 10) / 10);
-function filterBar(search) {
+function filterBar(search, extra) {
   const st = ED.priv.students, U = ED.ui, bs = uniq(st.map(s => s.batch)), ss = uniq(['1', '2', '3', '4'].concat(st.map(s => s.sem)));
-  return `<div class="fbar">${search ? `<div class="fq"><input id="fq" type="search" value="${esc(U.q)}" placeholder="${esc(B('શોધો', 'Search') + ': ' + B('નામ, રોલ', 'name, roll'))}" aria-label="${esc(B('શોધો', 'Search'))}" autocomplete="off" enterkeyhint="search"></div>` : ''}
+  return `<div class="fbar${extra ? ' x3' : ''}">${search ? `<div class="fq"><input id="fq" type="search" value="${esc(U.q)}" placeholder="${esc(B('શોધો', 'Search') + ': ' + B('નામ, રોલ', 'name, roll'))}" aria-label="${esc(B('શોધો', 'Search'))}" autocomplete="off" enterkeyhint="search"></div>` : ''}
   <div><label for="fbatch">${B('બેચ', 'Batch')}</label><select id="fbatch">${[['', B('બધા', 'All')]].concat(bs.map(b => [b, esc(b)])).map(([v, t]) => `<option value="${esc(v)}"${v === U.batch ? ' selected' : ''}>${t}</option>`).join('')}</select></div>
-  <div><label for="fsem">${B('સેમેસ્ટર', 'Semester')}</label><select id="fsem">${[['', B('બધા', 'All')]].concat(ss.map(b => [b, esc(b)])).map(([v, t]) => `<option value="${esc(v)}"${v === U.sem ? ' selected' : ''}>${t}</option>`).join('')}</select></div></div>`;
+  <div><label for="fsem">${B('સેમેસ્ટર', 'Semester')}</label><select id="fsem">${[['', B('બધા', 'All')]].concat(ss.map(b => [b, esc(b)])).map(([v, t]) => `<option value="${esc(v)}"${v === U.sem ? ' selected' : ''}>${t}</option>`).join('')}</select></div>${extra || ''}</div>`;
 }
 const LIST = { trainees: () => trList(), attendance: () => attList(), marks: () => mkList() };
 function refreshList() { const t = $('#tlist'); if (t && LIST[ED.tab]) t.innerHTML = LIST[ED.tab](); }
@@ -98,7 +98,7 @@ function attRow(s) {
 /* live counts: Present / Absent / Leave / Not marked */
 function attCounts(rows) {
   const d = dayOf(), c = { P: 0, A: 0, L: 0 }; rows.forEach(s => { if (d[s.id]) c[d[s.id]]++; });
-  const cell = (k, n, g, e) => `<div class="ac ${k}" data-c="${k}"><b>${n}</b><span>${g}<br>${e}</span></div>`;
+  const cell = (k, n, g, e) => k === 'n' && n > 0 && rows.length ? `<button type="button" class="ac n" data-c="n" data-act="attNext" aria-label="${esc(B('પછીનું બાકી નામ બતાવો', 'Jump to the next unmarked name') + ' — ' + n)}"><b>${n}</b><span>${g}<br>${e} ↓</span></button>` : `<div class="ac ${k}" data-c="${k}"><b>${n}</b><span>${g}<br>${e}</span></div>`;
   return `<div class="acounts" id="attc">${cell('p', c.P, 'હાજર', 'Present')}${cell('a', c.A, 'ગેરહાજર', 'Absent')}${cell('l', c.L, 'રજા', 'Leave')}${cell('n', rows.length - c.P - c.A - c.L, 'બાકી', 'Not marked')}</div>`;
 }
 function attStats(s) {
@@ -117,9 +117,33 @@ function attList() {
       (rows.length ? rows.map(s => { const x = attStats(s), low = x.pc !== null && x.pc < 80; return `<button type="button" class="srow btnlike${low ? ' low' : ''}" data-srow="${esc(s.id)}" data-act="stOpen" data-s="${esc(s.id)}"><span class="top"><b>${esc(stName(s))}</b><span class="pc">${x.pc === null ? '—' : pctTxt(x.pc) + '%'}</span></span><span class="bar${low ? ' bad' : ''}" aria-hidden="true"><i style="width:${x.pc || 0}%"></i></span><span class="sub">${x.t ? `P ${x.p} · A ${x.a} · L ${x.l} · ${B('કુલ', 'Total')} ${x.t}` : B('હજી હાજરી નોંધાઈ નથી', 'No attendance recorded yet')}${low ? ` <span class="chip bad">${B('80% થી ઓછી', 'Below 80%')}</span>` : ''}</span></button>`; }).join('') : `<div class="empty">${B('કોઈ તાલીમાર્થી નથી', 'No trainees')}</div>`);
   }
   const tools = `<div class="toolrow mt"><button type="button" class="btn" data-act="attShare">${icon('ext')} ${B('WhatsApp પર મોકલો', 'Share')}</button><button type="button" class="btn" data-act="attSumT">${icon('book')} ${B('સારાંશ (%)', 'Summary (%)')}</button><button type="button" class="btn ghost" data-act="attClear">${icon('x')} ${B('ભૂંસો', 'Clear')}</button></div>`;
-  return attCounts(rows) + `<button type="button" class="btn pri block" data-act="attAll">${icon('check')} ${B('બધા હાજર', 'All present')}</button><p class="legend mt">${B('પછી ગેરહાજરના નામ દબાવો: P → A → L', 'Then tap absentees’ names: P → A → L')}</p>` +
-    (rows.length ? rows.map(attRow).join('') + tools : `<div class="empty">${ED.priv.students.length ? B('આ પસંદગીમાં કોઈ સક્રિય તાલીમાર્થી નથી', 'No active trainees for this selection') : B('પહેલાં “તાલીમાર્થીઓ” વિભાગમાં તાલીમાર્થી ઉમેરો', 'First add trainees in the “Trainees” tab')}</div>`);
+  return attCounts(rows) + `<div class="qrow"><button type="button" class="btn pri" data-act="attAll">${icon('check')} ${B('બધા હાજર', 'All present')}</button><button type="button" class="btn" data-act="attRollT" aria-expanded="${!!ED.ui.rollOpen}" aria-controls="rollbox"># ${B('રોલ નં.', 'Roll no.')}</button></div>${ED.ui.rollOpen ? rollBox() : ''}<p class="legend">${B('પછી ગેરહાજરના નામ દબાવો: P → A → L', 'Then tap absentees’ names: P → A → L')}</p>` +
+    (rows.length ? '<div class="agrid">' + rows.map(attRow).join('') + '</div>' + tools : `<div class="empty">${ED.priv.students.length ? B('આ પસંદગીમાં કોઈ સક્રિય તાલીમાર્થી નથી', 'No active trainees for this selection') : B('પહેલાં “તાલીમાર્થીઓ” વિભાગમાં તાલીમાર્થી ઉમેરો', 'First add trainees in the “Trainees” tab')}</div>`);
 }
+/* absentees by roll number: type "7, 23 41" -> those become Absent (and, when nobody is marked yet, everyone else Present) */
+const rollBox = () => `<div class="rollbox" id="rollbox"><label for="rollabs" class="sr">${B('ગેરહાજર રોલ નંબર', 'Absent roll numbers')}</label><div class="row"><input id="rollabs" type="text" inputmode="numeric" enterkeyhint="done" autocomplete="off" placeholder="${esc(B('ગેરહાજર રોલ નં. દા.ત. 7, 23, 41', 'Absent roll nos. e.g. 7, 23, 41'))}"><button type="button" class="btn pri" data-act="attRollGo">${B('લાગુ કરો', 'Apply')}</button></div><p>${B('રોલ નંબર અલ્પવિરામ કે જગ્યાથી જુદા કરો. હજી કોઈ નિશાન ન હોય તો બાકીના બધા હાજર થશે.', 'Separate roll numbers with commas or spaces. If nothing is marked yet, everyone else becomes Present.')}</p><div id="rollmsg" class="ferr" role="status"></div></div>`;
+const rollKey = r => { const t = toAscii(String(r)).trim().toLowerCase(); return /^\d+$/.test(t) ? String(+t) : t; };
+ACT.attRollT = () => { ED.ui.rollOpen = !ED.ui.rollOpen; refreshList(); if (ED.ui.rollOpen) setTimeout(() => { const i = $('#rollabs'); if (i) i.focus(); }, 0); };
+ACT.attRollGo = () => {
+  const inp = $('#rollabs'), msg = $('#rollmsg'); if (!inp) return;
+  const want = toAscii(inp.value).split(/[\s,;.\u0964]+/).filter(Boolean); if (!want.length) { if (msg) msg.textContent = B('રોલ નંબર લખો', 'Type at least one roll number'); inp.focus(); return; }
+  const rows = visRows(), byRoll = new Map(); rows.forEach(s => { const k = rollKey(s.roll); if (k && !byRoll.has(k)) byRoll.set(k, s); });
+  const hit = [], miss = []; want.forEach(w => { const s = byRoll.get(rollKey(w)); if (s) { if (!hit.includes(s)) hit.push(s); } else miss.push(w); });
+  if (!hit.length) { if (msg) msg.textContent = B('આ રોલ નંબર મળ્યા નથી: ', 'No trainee has these roll numbers: ') + miss.join(', '); inp.focus(); return; }
+  const day = ED.priv.attendance[ED.attDate], before = day ? Object.assign({}, day) : null, fresh = !rows.some(s => (dayOf()[s.id]));
+  if (fresh) rows.forEach(s => setMark(s.id, 'P'));
+  hit.forEach(s => { if (dayOf()[s.id] !== 'A') setMark(s.id, 'A'); });
+  ED.ui.rollOpen = miss.length > 0; edMark(); refreshList(); stripDot();
+  const m2 = $('#rollmsg'); if (m2 && miss.length) { m2.textContent = B('મળ્યા નથી: ', 'Not found: ') + miss.join(', '); const i2 = $('#rollabs'); if (i2) i2.value = miss.join(', '); }
+  undoToast(`${B('ગેરહાજર', 'Absent')}: ${hit.length}${fresh ? ' · ' + B('બાકી બધા હાજર', 'rest present') : ''}`, () => { if (before) ED.priv.attendance[ED.attDate] = before; else delete ED.priv.attendance[ED.attDate]; edMark(); refreshList(); stripDot(); });
+};
+document.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target && e.target.id === 'rollabs') { e.preventDefault(); ACT.attRollGo(); } });
+/* jump to the next name that is not marked yet (after the one in view) */
+ACT.attNext = () => {
+  const d = dayOf(), rows = [...document.querySelectorAll('.arow')].filter(r => !d[r.dataset.sid]); if (!rows.length) return;
+  const mid = innerHeight * .4, nxt = rows.find(r => r.getBoundingClientRect().top > mid + 4) || rows[0];
+  nxt.scrollIntoView({ block: 'center', behavior: 'smooth' }); nxt.classList.remove('hl'); void nxt.offsetWidth; nxt.classList.add('hl');
+};
 /* date row with prev/next day, a warning for Sundays and future dates, and a month strip with a dot on every recorded day */
 const WD = { gu: ['ર', 'સો', 'મં', 'બુ', 'ગુ', 'શુ', 'શ'], en: ['S', 'M', 'T', 'W', 'T', 'F', 'S'] };
 const dayDate = d => new Date(d + 'T00:00:00');
@@ -138,13 +162,13 @@ function attTop() {
     const d = ym + '-' + String(k).padStart(2, '0'), rec = Object.keys(ED.priv.attendance[d] || {}).some(x => ids.has(x)), w = dayDate(d).getDay();
     days += `<button type="button" class="dy${w === 0 ? ' sun' : ''}${d === t ? ' now' : ''}" data-act="attDay" data-d="${d}" aria-pressed="${d === ED.attDate}" aria-label="${esc(fmtDate(d) + (rec ? ' ✓' : ''))}"><small>${wd[w]}</small><b>${k}</b>${rec ? '<i class="dt" data-rec="1"></i>' : '<i class="dt" style="visibility:hidden"></i>'}</button>`;
   }
-  return `<div class="f"><label for="attdate">${B('તારીખ', 'Date')}</label><div class="datebar"><button type="button" class="btn" data-act="attStep" data-n="-1" aria-label="${esc(B('આગલો દિવસ', 'Previous day'))}">‹</button><input id="attdate" type="date" value="${esc(ED.attDate)}"><button type="button" class="btn" data-act="attStep" data-n="1" aria-label="${esc(B('પછીનો દિવસ', 'Next day'))}">›</button></div></div>${attWarn()}
+  return `<div class="f"><label for="attdate" class="datelab">${B('તારીખ', 'Date')}</label><div class="datebar"><button type="button" class="btn" data-act="attStep" data-n="-1" aria-label="${esc(B('આગલો દિવસ', 'Previous day'))}">‹</button><input id="attdate" type="date" value="${esc(ED.attDate)}"><button type="button" class="btn" data-act="attStep" data-n="1" aria-label="${esc(B('પછીનો દિવસ', 'Next day'))}">›</button></div></div>${attWarn()}
   <div class="calh"><button type="button" class="btn sm" data-act="attMon" data-n="-1" aria-label="${esc(B('પાછલો મહિનો', 'Previous month'))}">‹</button><b>${esc(monthTitle(ym))}</b><button type="button" class="btn sm" data-act="attMon" data-n="1" aria-label="${esc(B('આવતો મહિનો', 'Next month'))}">›</button></div><div class="strip" id="strip">${days}</div>`;
 }
 function attTopRefresh() { const t = $('#attTop'); if (t) { t.innerHTML = attTop(); attStripScroll(); } }
 function attStripScroll() { const st = $('#strip'), a = st && st.querySelector('[aria-pressed=true]'); if (st && a) st.scrollLeft = Math.max(0, a.offsetLeft - (st.clientWidth - a.offsetWidth) / 2); }
-SEC.attendance = () => lockNote() + help('તારીખ પસંદ કરો, “બધા હાજર” દબાવો, પછી ગેરહાજર હોય તેમના નામ પર દબાવો (P → A → L). છેલ્લે “સાચવો”.', 'Pick the date, tap “All present”, then tap the names of absentees (P → A → L). Finally press Save.') +
-  `<div id="attTop">${attTop()}</div>` + filterBar(false) + `<div id="tlist">${attList()}</div>`;
+SEC.attendance = () => help('તારીખ પસંદ કરો, “બધા હાજર” દબાવો, પછી ગેરહાજર હોય તેમના નામ પર દબાવો (P → A → L). છેલ્લે “સાચવો”.', 'Pick the date, tap “All present”, then tap the names of absentees (P → A → L). Finally press Save.') +
+  `<div id="attTop">${attTop()}</div>` + filterBar(false) + `<div id="tlist">${attList()}</div>` + lockNote();
 function setMark(sid, v) {
   const att = ED.priv.attendance, day = att[ED.attDate] || (att[ED.attDate] = {});
   if (v && day[sid] !== v) day[sid] = v; else delete day[sid];
@@ -214,7 +238,7 @@ function mkRows(ex) {
   return r.map((s, i) => [s, i]).sort((a, b) => { const x = markVal(ex, a[0].id), y = markVal(ex, b[0].id); return (x === null) - (y === null) || (y || 0) - (x || 0) || a[1] - b[1]; }).map(x => x[0]);
 }
 function mkStatsHtml(ex, rows) {
-  const v = rows.map(s => markVal(ex, s.id)).filter(n => n !== null), k = (id, val, l) => `<div class="kpi" data-st="${id}"><div class="v">${val}</div><div class="l">${l}</div></div>`;
+  const v = rows.map(s => markVal(ex, s.id)).filter(n => n !== null), k = (id, val, l) => id === 'n' && v.length < rows.length ? `<button type="button" class="kpi n mkbtn" data-st="n" data-act="mkNext" aria-label="${esc(B('પછીનો ખાલી ગુણ', 'Jump to the next empty mark'))}"><div class="v">${val}</div><div class="l">${l} ↓</div></button>` : `<div class="kpi" data-st="${id}"><div class="v">${val}</div><div class="l">${l}</div></div>`;
   return `<div class="stats" id="mkstats">${k('avg', v.length ? f2(v.reduce((a, b) => a + b, 0) / v.length) : '—', B('સરેરાશ', 'Average'))}${k('max', v.length ? f2(Math.max(...v)) : '—', B('સૌથી વધુ', 'Highest'))}${k('min', v.length ? f2(Math.min(...v)) : '—', B('સૌથી ઓછા', 'Lowest'))}${k('n', `${v.length}/${rows.length}`, B('ગુણ લખાયા', 'Entered'))}</div>`;
 }
 function mkRow(ex, s) {
@@ -240,10 +264,18 @@ const newExamForm = () => `<form data-form="newExam" class="card" novalidate><h3
   <div class="bi"><div><label for="ex_date">${B('તારીખ', 'Date')}</label><input id="ex_date" name="ex_date" type="date" value="${esc(today())}"></div><div><label for="ex_max">${B('કુલ ગુણ', 'Max marks')}</label><input id="ex_max" name="ex_max" type="text" inputmode="decimal" autocomplete="off" placeholder="20" enterkeyhint="done"></div></div>
   <div id="exerr" class="ferr" role="alert"></div><div class="row"><button type="submit" class="btn pri">${icon('check')} ${B('બનાવો', 'Create')}</button><button type="button" class="btn ghost" data-act="exNewT">${B('રદ કરો', 'Cancel')}</button></div></form>`;
 SEC.marks = () => {
-  const a = ED.priv.exams, ex = curExam();
-  return lockNote() + help('પહેલાં “નવી પરીક્ષા” બનાવો (નામ, તારીખ, કુલ ગુણ). પછી પરીક્ષા પસંદ કરી દરેક તાલીમાર્થીના ગુણ લખો. કુલ ગુણથી વધુ ગુણ સાચવી શકાશે નહીં.', 'First create a “New exam” (name, date, max marks). Then pick the exam and enter each trainee’s marks. Marks above the maximum cannot be saved.') +
-    (ED.ui.newExam ? newExamForm() : (a.length >= MAXEXAM ? '' : `<button type="button" class="btn pri block" data-act="exNewT">${icon('plus')} ${B('નવી પરીક્ષા', 'New exam')}</button>`)) +
-    (ex ? `<div class="f mt"><label for="examsel">${B('પરીક્ષા પસંદ કરો', 'Choose exam')}</label><select id="examsel">${a.map(e => `<option value="${esc(e.id)}"${e === ex ? ' selected' : ''}>${esc(exPrev(e) + (e.date ? ' · ' + e.date : '') + ' (' + e.max + ')')}</option>`).join('')}</select></div>${exCard(ex)}${filterBar(false)}<div class="f"><label for="mksort">${B('ક્રમ', 'Sort')}</label><select id="mksort"><option value="roll"${ED.ui.mkSort !== 'marks' ? ' selected' : ''}>${B('રોલ નંબર પ્રમાણે', 'By roll number')}</option><option value="marks"${ED.ui.mkSort === 'marks' ? ' selected' : ''}>${B('ગુણ પ્રમાણે (વધુ → ઓછા)', 'By marks (high → low)')}</option></select></div><div id="tlist">${mkList()}</div>` : `<p class="muted mt">${B('હજી કોઈ પરીક્ષા નથી', 'No exams yet')}</p>`);
+  const a = ED.priv.exams, ex = curExam(), canNew = a.length < MAXEXAM;
+  const newBtn = ex ? `<button type="button" class="btn" data-act="exNewT" aria-expanded="${!!ED.ui.newExam}">${icon('plus')} ${B('નવી', 'New')}</button>` : `<button type="button" class="btn pri block" data-act="exNewT">${icon('plus')} ${B('નવી પરીક્ષા', 'New exam')}</button>`;
+  const sortSel = `<div><label for="mksort">${B('ક્રમ', 'Sort')}</label><select id="mksort"><option value="roll"${ED.ui.mkSort !== 'marks' ? ' selected' : ''}>${B('રોલ', 'Roll')}</option><option value="marks"${ED.ui.mkSort === 'marks' ? ' selected' : ''}>${B('ગુણ ↓', 'Marks ↓')}</option></select></div>`;
+  return help('પહેલાં “નવી પરીક્ષા” બનાવો (નામ, તારીખ, કુલ ગુણ). પછી પરીક્ષા પસંદ કરી દરેક તાલીમાર્થીના ગુણ લખો. કુલ ગુણથી વધુ ગુણ સાચવી શકાશે નહીં.', 'First create a “New exam” (name, date, max marks). Then pick the exam and enter each trainee’s marks. Marks above the maximum cannot be saved.') +
+    (ex ? `<div class="newrow"><div class="f"><label for="examsel" class="sr">${B('પરીક્ષા પસંદ કરો', 'Choose exam')}</label><select id="examsel">${a.map(e => `<option value="${esc(e.id)}"${e === ex ? ' selected' : ''}>${esc(exPrev(e) + (e.date ? ' · ' + e.date : '') + ' (' + e.max + ')')}</option>`).join('')}</select></div>${canNew && !ED.ui.newExam ? newBtn : ''}</div>` : '') +
+    (ED.ui.newExam ? newExamForm() : (!ex && canNew ? newBtn : '')) +
+    (ex ? `${exCard(ex)}${filterBar(false, sortSel)}<div id="tlist">${mkList()}</div>${lockNote()}` : `<p class="muted mt">${B('હજી કોઈ પરીક્ષા નથી', 'No exams yet')}</p>${lockNote()}`);
+};
+ACT.mkNext = () => {
+  const inp = [...document.querySelectorAll('.mrow .mv')].filter(i => i.value.trim() === ''); if (!inp.length) return;
+  const mid = innerHeight * .4, nx = inp.find(i => i.closest('.mrow').getBoundingClientRect().top > mid + 4) || inp[0];
+  nx.scrollIntoView({ block: 'center' }); nx.focus({ preventScroll: true }); const r = nx.closest('.mrow'); r.classList.remove('hl'); void r.offsetWidth; r.classList.add('hl');
 };
 ACT.exNewT = () => { ED.ui.newExam = !ED.ui.newExam; rerender(); if (ED.ui.newExam) setTimeout(() => { const i = $('#ex_gu'); if (i) { i.focus({ preventScroll: true }); i.scrollIntoView({ block: 'center' }); } }, 0); };
 FORMS.newExam = (f, d) => {

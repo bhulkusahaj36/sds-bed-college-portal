@@ -18,7 +18,7 @@
 <script>(function(){var m='auto',d=document.documentElement;try{var o=JSON.parse(localStorage.getItem('sds.session')||'{}');if(o&&/^(auto|on|off)$/.test(o.dataSaver))m=o.dataSaver;}catch(e){}
 var c=navigator.connection||{},on=m==='on'||(m==='auto'&&(!!c.saveData||/^(slow-2g|2g)$/.test(c.effectiveType||'')));d.setAttribute('data-saver',on?'on':'off');
 if(on)return;var h=document.head,a=function(r,u,x){var l=document.createElement('link');l.rel=r;l.href=u;if(x)l.crossOrigin='';h.appendChild(l);};
-a('preconnect','https://fonts.googleapis.com');a('preconnect','https://fonts.gstatic.com',1);a('stylesheet','https://fonts.googleapis.com/css2?family=Anek+Gujarati:wght@400..700&family=Noto+Serif+Gujarati:wght@600;700&display=swap');})();</script>
+a('preconnect','https://fonts.googleapis.com');a('preconnect','https://fonts.gstatic.com',1);a('stylesheet','https://fonts.googleapis.com/css2?family=Anek+Gujarati:wght@400..700&family=Noto+Serif+Gujarati:wght@700&display=swap');})();</script>
 <style>
 :root{--ink:#1b2a33;--teal:#0e5a62;--teal2:#093f46;--indigo:#2a3578;--saf:#e58e26;--saf2:#b86a0a;--paper:#f8f5ee;--card:#fff;--line:#e2dccd;--muted:#5a6870;--ok:#1d7a4b;--bad:#b3372c;--warn:#9a5f0a;--tint:#e8f1f1;--sans:'Anek Gujarati',system-ui,'Noto Sans Gujarati',sans-serif;--serif:'Noto Serif Gujarati','Anek Gujarati',serif;--fs:16px;--r:12px}
 html[data-ts=l]{--fs:18px}html[data-ts=s]{--fs:15px}
@@ -218,6 +218,32 @@ body.ed-on .brand .s{font-size:.85rem;font-weight:700;opacity:1;color:#ffe3b3}
 table.pt{border:1px solid #333}.pt th,.pt td{border:1px solid #777;padding:4px 6px;font-size:.85rem;color:#000;white-space:nowrap}.pt td:nth-child(2){white-space:normal;min-width:120px}.pt td.c,.pt th{text-align:center}.pt td.a{color:#b00020;font-weight:700}
 @media print{body.pv-on>*:not(#pv){display:none!important}body.pv-on{padding:0!important;background:#fff}.pv{position:static;overflow:visible}.pv-bar{display:none}.pv-page{padding:0;max-width:none}.pv .tw{overflow:visible;border:0}.pt th,.pt td{font-size:10pt}}
 .dlg-f{position:sticky;bottom:0;background:#fff;z-index:1}.bk .bi{grid-template-columns:1fr 1fr!important;gap:10px}.bk .f{margin-bottom:8px}
+
+/* ===== CI cycle 1: faster daily flows ===== */
+.sr{position:absolute!important;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
+@media(max-width:600px){.unoff{font-size:.72rem;line-height:1.25;padding:4px 10px}.hdr{padding:6px 12px;gap:6px}.hdr .mono{width:34px;height:34px}.brand{gap:8px;flex-basis:100%}.brand .t{font-size:.95rem}}
+body.ed-on .unoff{padding:3px 12px;font-size:.8rem;line-height:1.3}
+.ed.tab-attendance>h1,.ed.tab-marks>h1,.ed.tab-attendance h2.sec,.ed.tab-marks h2.sec{position:absolute;width:1px;height:1px;margin:0;overflow:hidden;clip:rect(0 0 0 0)}
+.ed.tab-attendance>.rogan,.ed.tab-marks>.rogan{display:none}
+.ed.tab-attendance .lock,.ed.tab-marks .lock{padding:5px 10px;margin:0 0 8px;font-size:.78rem;font-weight:600;gap:8px;align-items:center}.ed.tab-attendance .lock svg,.ed.tab-marks .lock svg{width:16px;height:16px;margin:0}
+.ed.tab-attendance details.help,.ed.tab-marks details.help{margin:0 0 8px}.ed.tab-attendance details.help summary,.ed.tab-marks details.help summary{min-height:44px}
+.ed.tab-attendance .fbar>div,.ed.tab-marks .fbar>div{position:relative}.ed.tab-attendance .fbar label,.ed.tab-marks .fbar label{position:absolute;left:13px;top:4px;margin:0;font-size:.68rem;line-height:1.1;font-weight:600;color:var(--muted);pointer-events:none;z-index:1}.ed.tab-attendance .fbar select,.ed.tab-marks .fbar select{padding-top:15px;padding-bottom:3px;min-height:52px}
+.ed.tab-attendance .fbar,.ed.tab-marks .fbar{margin:0 0 8px}.fbar.x3{grid-template-columns:1fr 1fr 1.1fr}.fbar.x3 select{padding-left:10px;padding-right:2px}.ed.tab-marks .stats{grid-template-columns:repeat(4,1fr);gap:6px;margin-bottom:10px}.ed.tab-marks .stats .kpi{padding:4px 4px;text-align:center}.ed.tab-marks .stats .kpi .v{font-size:1.15rem;line-height:1.25}.ed.tab-marks .stats .kpi .l{font-size:.66rem;line-height:1.15}.newrow .btn{white-space:nowrap;flex:none}
+.ed.tab-attendance .datelab{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}.ed.tab-attendance .calh{margin:0 0 2px}.ed.tab-attendance .strip{margin-bottom:6px}.ed.tab-attendance #attTop .f{margin-bottom:6px}
+.ed.tab-attendance .tabs,.ed.tab-marks .tabs{margin-bottom:6px}
+.ac{font:inherit;color:inherit;display:block;width:100%}button.ac{cursor:pointer;min-height:48px}button.ac.n{border-style:dashed;border-color:var(--teal)}button.ac:active{background:var(--tint)}
+.arow.hl,.mrow.hl{outline:3px solid var(--saf);outline-offset:1px;animation:hl 1.6s ease-out forwards}@keyframes hl{to{outline-color:transparent}}
+.qrow{display:flex;gap:8px;margin:0 0 10px}.qrow .btn{flex:1 1 0;min-width:0}.qrow .btn.pri{flex:3 1 0}.qrow .btn{flex:2 1 0}.ed.tab-attendance .legend{font-size:.8rem;margin:0 0 8px;line-height:1.3}.ed.tab-attendance .lock,.ed.tab-marks .lock{margin:10px 0 0}
+.rollbox{background:#fff;border:1px solid var(--line);border-radius:var(--r);padding:10px 12px;margin:0 0 10px}.rollbox .row{display:flex;gap:8px;align-items:stretch}.rollbox input{flex:1 1 auto;min-width:0}.rollbox p{margin:6px 0 0;font-size:.85rem;color:var(--muted)}
+.newrow{display:flex;gap:8px;align-items:end;margin:0 0 10px}.newrow .f{flex:1 1 auto;min-width:0;margin:0}
+.mkbtn{font:inherit;color:inherit;text-align:left;cursor:pointer;width:100%}button.kpi.n{border-style:dashed;border-color:var(--teal)}button.kpi:active{background:var(--tint)}
+.cbtns{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 14px}.cbtns .btn{flex:1 1 150px;min-height:52px;font-size:1.05rem}.btn.wa{background:#1f7a46;color:#fff;border-color:#1f7a46}.btn.call{background:var(--teal);color:#fff;border-color:var(--teal)}
+.chip.new{background:#e1f3e7;color:#13552f;border:1px solid #a9d7b8;margin-right:6px}
+.skel{border-radius:8px;background:linear-gradient(90deg,#ece6d8 25%,#f6f2e8 50%,#ece6d8 75%);background-size:200% 100%;animation:sk 1.2s linear infinite}@keyframes sk{to{background-position:-200% 0}}
+.skel.l1{height:1.2em;width:70%;margin:0 0 .6em}.skel.l2{height:.9em;width:40%;margin:0 0 .6em}.skel.l3{height:.9em;width:92%}
+@media(prefers-reduced-motion:reduce){.skel,.arow.hl,.mrow.hl{animation:none}}
+.retry{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.ed .addtop{margin:0 0 12px}
 </style>
 </head>
 <body>
@@ -302,6 +328,7 @@ function renderFoot() {
   <div class="small">${L('આ પરીક્ષણ આવૃત્તિ છે — કૉલેજની સત્તાવાર વેબસાઇટ નથી; માહિતી અધૂરી હોઈ શકે. કૉલેજનો લોગો વાપર્યો નથી.', 'This is a testing version — not the college’s official website; information may be incomplete. The college logo is not used.')}</div>
   <div class="small"><a class="stafflink" href="#/editor">સ્ટાફ લૉગિન / Staff login</a></div></div>`;
 }
+ACT.retryContent = () => { CONTENT_STATE = 'loading'; rerender(); loadContent(); };
 ACT.lang = el => { SES.lang = el.dataset.v === 'en' ? 'en' : 'gu'; saveSession(); rerender(); };
 ACT.ts = el => { SES.ts = /^[sml]$/.test(el.dataset.v) ? el.dataset.v : 'm'; saveSession(); rerender(); };
 function toast(msg, kind = '') {
@@ -371,6 +398,10 @@ const DEFAULTS = () => ({
   results: [], links: []
 });
 let C = DEFAULTS(), CONTENT_AT = 0;
+/* public content is remembered on this device: a repeat visit paints at once from it, then refreshes in the background.
+   CONTENT_STATE: 'loading' (first visit, nothing cached yet) | 'ok' | 'fail' (could not load and nothing cached) */
+const PUBKEY = 'sds.pubc';
+let CONTENT_STATE = location.protocol === 'file:' ? 'ok' : 'loading';
 const isLS = o => o && typeof o === 'object' && !Array.isArray(o) && ('gu' in o || 'en' in o);
 /* merge live over defaults: an empty live value keeps the default; arrays from live replace defaults */
 function mergeC(def, live) {
@@ -387,22 +418,45 @@ const tx = v => esc(T(v));
 const URLOK = /^(https?:\/\/|mailto:|tel:)/i;
 const safeUrl = u => { u = String(u == null ? '' : u).trim(); return URLOK.test(u) && !/[\s<>"]/.test(u) ? u : ''; };
 const link = (u, label) => { const s = safeUrl(u); const ext = /^https?:/i.test(s); return s ? `<a href="${esc(s)}" rel="noopener noreferrer"${ext ? ' target="_blank"' : ''}>${esc(label)}</a>` : esc(label); };
-const SOON = () => `<div class="empty">${L('વિગતો ટૂંક સમયમાં ઉમેરાશે', 'Details will be added soon')}</div>`;
+const SKEL = () => `<div class="card skel-card" role="status" aria-busy="true" aria-label="${esc(L('લોડ થઈ રહ્યું છે', 'Loading'))}"><div class="skel l1"></div><div class="skel l2"></div><div class="skel l3"></div></div>`;
+const SOON = () => CONTENT_STATE === 'loading' ? SKEL() + SKEL()
+  : CONTENT_STATE === 'fail' ? `<div class="empty retry" role="alert"><span>${L('માહિતી લોડ થઈ શકી નથી. ઇન્ટરનેટ તપાસીને ફરી પ્રયાસ કરો.', 'Could not load the latest information. Check your internet and try again.')}</span><button type="button" class="btn" data-act="retryContent">${L('ફરી પ્રયાસ', 'Try again')}</button></div>`
+  : `<div class="empty">${L('વિગતો ટૂંક સમયમાં ઉમેરાશે', 'Details will be added soon')}</div>`;
 const byDateDesc = (a, b) => (b.date || '').localeCompare(a.date || '');
 const sortedNotices = () => C.notices.slice().sort((a, b) => (b.pinned === true) - (a.pinned === true) || byDateDesc(a, b));
 const sortedEvents = () => { const t = today(); const up = C.events.filter(e => e.date && e.date >= t).sort((a, b) => a.date.localeCompare(b.date)); const rest = C.events.filter(e => !(e.date && e.date >= t)).sort(byDateDesc); return up.concat(rest); };
+function loadCached() {
+  try { const o = JSON.parse(localStorage.getItem(PUBKEY) || 'null'); if (o && o.content && typeof o.content === 'object') { C = mergeC(DEFAULTS(), o.content); CONTENT_AT = o.at || 0; CONTENT_STATE = 'ok'; } } catch (e) { }
+}
 async function loadContent() {
   if (location.protocol === 'file:') return;
   try {
-    const ctl = new AbortController(), tm = setTimeout(() => ctl.abort(), 8000);
+    const ctl = new AbortController(), tm = setTimeout(() => ctl.abort(), 12000);
     const r = await apiFetch('/api/content', { cache: 'no-store', signal: ctl.signal }); clearTimeout(tm);
-    if (!r.ok) return; const d = await r.json();
-    if (d && d.content && typeof d.content === 'object') { C = mergeC(DEFAULTS(), d.content); CONTENT_AT = d.at || 0; if (!(typeof ED !== 'undefined' && route().path === 'editor')) rerender(); }
-  } catch (e) { /* built-in defaults stay, silently */ }
+    if (!r.ok) throw new Error('http');
+    const d = await r.json(); const was = CONTENT_STATE;
+    if (d && d.content && typeof d.content === 'object') {
+      const changed = d.at !== CONTENT_AT || was !== 'ok'; C = mergeC(DEFAULTS(), d.content); CONTENT_AT = d.at || 0; CONTENT_STATE = 'ok';
+      try { localStorage.setItem(PUBKEY, JSON.stringify({ at: CONTENT_AT, content: d.content })); } catch (e) { }
+      if (changed && !(typeof ED !== 'undefined' && route().path === 'editor')) rerender();
+    } else { CONTENT_STATE = 'ok'; if (was !== 'ok' && !(typeof ED !== 'undefined' && route().path === 'editor')) rerender(); }
+  } catch (e) { /* cached or built-in content stays; with nothing cached the pages say so and offer Try again */
+    if (CONTENT_STATE === 'loading') { CONTENT_STATE = 'fail'; if (!(typeof ED !== 'undefined' && route().path === 'editor')) rerender(); }
+  }
 }
 /* ===== PUBLIC PAGES. Facts: docs/00-brief.md. Editable values come from C (content) and are always escaped. ===== */
 const pre = v => { const t = T(v); return t.trim() ? `<p class="pre">${esc(t)}</p>` : ''; };
-const noticeCard = n => { const d = fmtDate(n.date), l = safeUrl(n.link); return card((n.pinned ? `<span class="chip warn notice-pin">${icon('bell')} ${L('મહત્વની', 'Pinned')}</span>` : '') + tx(n.title), `${d ? `<p class="small muted">${esc(d)}</p>` : ''}${pre(n.body)}${l ? `<p class="mb0">${link(l, L('વધુ માહિતી', 'More information'))}</p>` : ''}`); };
+/* a notice dated within the last 14 days gets a "New" chip */
+const isNewNotice = n => { if (!/^\d{4}-\d{2}-\d{2}$/.test(n.date || '')) return false; const a = new Date(n.date + 'T00:00:00'), b = new Date(today() + 'T00:00:00'), d = Math.round((b - a) / 864e5); return d >= 0 && d <= 14; };
+const newChip = n => isNewNotice(n) ? `<span class="chip new">${L('નવી', 'New')}</span>` : '';
+const noticeCard = n => { const d = fmtDate(n.date), l = safeUrl(n.link); return card((n.pinned ? `<span class="chip warn notice-pin">${icon('bell')} ${L('મહત્વની', 'Pinned')}</span>` : '') + newChip(n) + tx(n.title), `${d ? `<p class="small muted">${esc(d)}</p>` : ''}${pre(n.body)}${l ? `<p class="mb0">${link(l, L('વધુ માહિતી', 'More information'))}</p>` : ''}`); };
+/* one-tap Call / WhatsApp / Email buttons, built ONLY from the phone and email the editor saved in Contact */
+const phoneDigits = () => String(C.contact.phone || '').replace(/[^\d+]/g, '');
+const waNumber = () => { const d = phoneDigits().replace(/^\+/, '').replace(/^00/, ''); if (/^[6-9]\d{9}$/.test(d)) return '91' + d; if (/^91[6-9]\d{9}$/.test(d)) return d; return ''; };
+const emailOk = () => /^[^\s@<>"]+@[^\s@<>"]+\.[^\s@<>"]+$/.test(String(C.contact.email || '').trim());
+const callBtn = () => phoneDigits().length >= 5 ? `<a class="btn call" href="${esc('tel:' + phoneDigits())}">${icon('phone')} ${L('કૉલ કરો', 'Call')}</a>` : '';
+const waBtn = () => waNumber() ? `<a class="btn wa" href="${esc('https://wa.me/' + waNumber())}" target="_blank" rel="noopener noreferrer">${icon('ext')} WhatsApp</a>` : '';
+const contactBtns = () => { const b = callBtn() + waBtn() + (emailOk() ? `<a class="btn" href="${esc('mailto:' + C.contact.email.trim())}">${icon('mail')} ${L('ઇમેઇલ', 'Email')}</a>` : ''); return b ? `<div class="cbtns">${b}</div>` : ''; };
 const contactRows = () => {
   const c = C.contact, rows = [];
   if (T(c.address).trim()) rows.push(`<p>${icon('map')} <span class="pre">${tx(c.address)}</span></p>`);
@@ -415,11 +469,11 @@ const contactRows = () => {
 const OFF_LINK = () => `<a href="${OFFICIAL}" target="_blank" rel="noopener noreferrer">${L('સત્તાવાર વેબસાઇટ', 'Official website')}</a>`;
 V[''] = () => `<section class="hero"><div><span class="chip" style="background:#ffffff26;color:#fff">${L('પરીક્ષણ આવૃત્તિ', 'Testing version')}</span><h1 class="mt">${L('શ્રી એસ. ડી. શેઠિયા બી.એડ. કૉલેજ', 'Shree S. D. Shethia College of Education')}</h1><p class="lead">${L('“ભાવિ શિક્ષકોને સશક્ત બનાવવા” — કચ્છના મુન્દ્રામાં ૧૯૭૦થી શિક્ષક-તાલીમ.', '“Empower Prospective Teachers” — teacher education in Mundra, Kachchh since 1970.')}</p>
 <p class="small">${L('અનુદાનિત (ગ્રાન્ટ-ઇન-એઇડ) બી.એડ. કૉલેજ · બે વર્ષ (૪ સેમેસ્ટર) · સંલગ્ન: KSKV કચ્છ યુનિવર્સિટી, ભુજ', 'Grant-in-aid B.Ed college · two years (4 semesters) · Affiliated to KSKV Kachchh University, Bhuj')}</p>
-<div class="row"><a class="btn saf" href="#/admission">${L('પ્રવેશ માહિતી', 'Admission info')}</a><a class="btn ghost" href="#/contact">${L('સંપર્ક', 'Contact')}</a></div></div><div class="art">${heroArt()}</div></section>
+<div class="row"><a class="btn saf" href="#/admission">${L('પ્રવેશ માહિતી', 'Admission info')}</a><a class="btn ghost" href="#/contact">${L('સંપર્ક', 'Contact')}</a>${callBtn().replace('btn call', 'btn ghost')}</div></div><div class="art">${heroArt()}</div></section>
 <div class="g4">${kpi('1970', L('સ્થાપના', 'Established'))}${kpi('2 ' + L('વર્ષ', 'yrs'), L('B.Ed · ૪ સેમેસ્ટર', 'B.Ed · 4 semesters'))}${kpi(esc(C.programme.intake), L('પ્રવેશ ક્ષમતા', 'Intake seats'))}${kpi(L('ગ્રાન્ટ-ઇન-એઇડ', 'Grant-in-aid'), L('અનુદાનિત કૉલેજ', 'Government-aided college'))}</div>
-${card(L('તાજી સૂચનાઓ', 'Latest notices'), (sortedNotices().slice(0, 3).map(n => `<div class="mb0" style="margin-bottom:12px"><b>${n.pinned ? icon('bell') + ' ' : ''}${tx(n.title)}</b>${fmtDate(n.date) ? `<br><span class="small muted">${esc(fmtDate(n.date))}</span>` : ''}${pre(n.body).replace('<p ', '<p style="margin:.2em 0 0" ')}${safeUrl(n.link) ? `<div>${link(n.link, L('વધુ માહિતી', 'More information'))}</div>` : ''}</div>`).join('') || SOON()) + `<p class="mb0 mt"><a href="#/notices">${L('બધી સૂચનાઓ', 'All notices')}</a></p>`)}
+${card(L('તાજી સૂચનાઓ', 'Latest notices'), (sortedNotices().slice(0, 3).map(n => `<div class="mb0" style="margin-bottom:12px"><b>${n.pinned ? icon('bell') + ' ' : ''}${newChip(n)}${tx(n.title)}</b>${fmtDate(n.date) ? `<br><span class="small muted">${esc(fmtDate(n.date))}</span>` : ''}${pre(n.body).replace('<p ', '<p style="margin:.2em 0 0" ')}${safeUrl(n.link) ? `<div>${link(n.link, L('વધુ માહિતી', 'More information'))}</div>` : ''}</div>`).join('') || SOON()) + `<p class="mb0 mt"><a href="#/notices">${L('બધી સૂચનાઓ', 'All notices')}</a></p>`)}
 ${T(C.about.intro).trim() ? card(L('કૉલેજ વિશે', 'About the college'), pre(C.about.intro) + `<a href="#/about">${L('વધુ વાંચો', 'Read more')}</a>`) : ''}
-<div class="card tint"><b>${L('સંપર્ક', 'Contact')}:</b> ${contactRows() ? `<div class="mt">${contactRows()}</div>` : `${L('વિગતો ટૂંક સમયમાં ઉમેરાશે; સત્તાવાર વેબસાઇટ જુઓ', 'details will be added soon; see the official website')} — ${OFF_LINK()}`}</div>`;
+<div class="card tint"><b>${L('સંપર્ક', 'Contact')}:</b> ${contactRows() ? `<div class="mt">${contactBtns()}${contactRows()}</div>` : `${L('વિગતો ટૂંક સમયમાં ઉમેરાશે; સત્તાવાર વેબસાઇટ જુઓ', 'details will be added soon; see the official website')} — ${OFF_LINK()}`}</div>`;
 V.about = () => h1(L('કૉલેજ પરિચય', 'About the college')) +
   (T(C.about.intro).trim() ? card(L('પરિચય', 'Introduction'), pre(C.about.intro)) : '') +
   card(L('આચાર્યનો સંદેશ', 'Message from the Principal'), T(C.about.principalMsg).trim() ? pre(C.about.principalMsg) : SOON()) +
@@ -451,7 +505,7 @@ V.events = () => h1(L('કાર્યક્રમો', 'Events')) + (C.events.l
 V.results = () => h1(L('પરિણામ', 'Results')) + (C.results.length ? C.results.map(r => card(esc(r.year), pre(r.text) || '')).join('') : SOON());
 V.links = () => h1(L('ઉપયોગી કડીઓ', 'Useful links')) + `<p>${L('સત્તાવાર વેબસાઇટ', 'Official website')}: <a href="${OFFICIAL}" target="_blank" rel="noopener noreferrer">${OFFICIAL}</a></p>` + (C.links.length ? `<ul>${C.links.map(l => `<li>${link(l.url, T(l.label) || l.url)}</li>`).join('')}</ul>` : SOON());
 V.contact = () => h1(L('સંપર્ક', 'Contact')) +
-  card(L('કૉલેજનું સરનામું અને સંપર્ક', 'Address and contact'), contactRows() + (String(C.contact.phone).trim() || String(C.contact.email).trim() ? '' : `<p class="small muted mb0">${L('ફોન અને ઇમેઇલ ટૂંક સમયમાં ઉમેરાશે; સત્તાવાર વેબસાઇટ જુઓ', 'Phone and email will be added soon; see the official website')} — ${OFF_LINK()}</p>`)) +
+  card(L('કૉલેજનું સરનામું અને સંપર્ક', 'Address and contact'), contactBtns() + contactRows() + (String(C.contact.phone).trim() || String(C.contact.email).trim() ? '' : `<p class="small muted mb0">${L('ફોન અને ઇમેઇલ ટૂંક સમયમાં ઉમેરાશે; સત્તાવાર વેબસાઇટ જુઓ', 'Phone and email will be added soon; see the official website')} — ${OFF_LINK()}</p>`)) +
   `<div class="g2">${card(L('પૂછપરછ', 'Enquiries'), `<p class="mb0">${L('પ્રવેશ અને અન્ય પૂછપરછ માટે કૉલેજ ઓફિસનો સંપર્ક કરો.', 'For admission and other enquiries, please contact the college office.')}</p>`)}
   ${card(L('ફરિયાદ', 'Grievances'), `<p class="mb0">${L('કોઈ ફરિયાદ કે સૂચન માટે કૉલેજ ઓફિસનો સંપર્ક કરો.', 'For any grievance or suggestion, please contact the college office.')}</p>`)}</div>`;
 /* ===== illustrations: flat shapes, no faces ===== */
@@ -553,19 +607,22 @@ function ctl(p, o) {
   return `<input id="${id}" data-p="${p}" type="${t}" value="${esc(v)}"${mx}${mode ? ` inputmode="${mode}"` : ''} enterkeyhint="next" autocomplete="off"${t === 'url' || t === 'email' ? ' autocapitalize="none" autocorrect="off" spellcheck="false"' : lg}${o.ph ? ` placeholder="${esc(o.ph)}"` : ''}>`;
 }
 /* bilingual field: Gujarati and English boxes side by side (stacked on mobile) */
-const bi = (p, label, o = {}) => `<div class="f"><div class="lab"><b>${label}</b></div><div class="bi"><div><label>ગુજરાતી (Gujarati)</label>${ctl(p + '.gu', o)}</div><div><label>English (અંગ્રેજી)</label>${ctl(p + '.en', o)}</div></div></div>`;
-const one = (p, label, o = {}) => `<div class="f"><label>${label}</label>${o.hint ? `<p class="small muted" style="margin:0 0 4px">${o.hint}</p>` : ''}${ctl(p, o)}<div class="ferr" data-err-for="${p}" role="alert"></div></div>`;
+const bi = (p, label, o = {}) => { const n = eidN; return `<div class="f"><div class="lab"><b>${label}</b></div><div class="bi"><div><label for="e${n + 1}">ગુજરાતી (Gujarati)<span class="sr"> — ${esc(label.replace(/<[^>]*>/g, ''))}</span></label>${ctl(p + '.gu', o)}</div><div><label for="e${n + 2}">English (અંગ્રેજી)<span class="sr"> — ${esc(label.replace(/<[^>]*>/g, ''))}</span></label>${ctl(p + '.en', o)}</div></div></div>`; };
+const one = (p, label, o = {}) => `<div class="f"><label for="e${eidN + 1}">${label}</label>${o.hint ? `<p class="small muted" style="margin:0 0 4px">${o.hint}</p>` : ''}${ctl(p, o)}<div class="ferr" data-err-for="${p}" role="alert"></div></div>`;
 const help = (g, e) => `<details class="help"><summary>${icon('info')} ${B('મદદ', 'Help')}</summary><p>${g}<br><span class="muted">${e}</span></p></details>`;
 function listSec(k, fields) {
   const arr = ED.data[k], nm = ITEMNAME[k];
-  return arr.map((it, i) => {
+  const addBtn = arr.length >= MAXN[k] ? `<p class="muted">${B('મહત્તમ સંખ્યા પહોંચી ગઈ', 'Maximum number reached')} (${MAXN[k]})</p>` : `<button type="button" class="btn pri block${arr.length >= 3 ? ' addtop' : ''}" data-act="edAdd" data-k="${k}">${icon('plus')} ${B('ઉમેરો', 'Add')}: ${nm[0]} / ${nm[1]}</button>`;
+  /* with 3+ items the Add button sits ABOVE the list (no scrolling past 12 notices); notices/events are listed newest first */
+  const order = arr.map((x, i) => i); if (k === 'notices' || k === 'events') order.sort((a, b) => (arr[b].date || '9999').localeCompare(arr[a].date || '9999') || b - a);
+  return (arr.length >= 3 ? addBtn : '') + order.map(i => { const it = arr[i];
     const op = isOpen(it, arr);
-    return `<div class="item" data-item="${k}.${i}" data-open="${op}"><button type="button" class="ih" data-act="edToggle" aria-expanded="${op}" aria-controls="ib-${k}-${i}"><span class="tt"><b>${esc(itemPrev(k, i))}</b><small>${nm[0]} / ${nm[1]} ${i + 1}</small></span>${icon('down')}</button>
+    return `<div class="item" data-item="${k}.${i}" data-open="${op}"><button type="button" class="ih" data-act="edToggle" aria-expanded="${op}" aria-controls="ib-${k}-${i}"><span class="tt"><b>${esc(itemPrev(k, i))}</b><small>${nm[0]} / ${nm[1]} ${i + 1}${it.date ? ' · ' + esc(it.date) : ''}</small></span>${icon('down')}</button>
     <div class="ib" id="ib-${k}-${i}"><div class="ibt">
     <button type="button" class="btn sm" data-act="edMove" data-k="${k}" data-i="${i}" data-d="-1" ${i === 0 ? 'disabled' : ''}>${icon('up')} ${B('ઉપર', 'Up')}</button>
     <button type="button" class="btn sm" data-act="edMove" data-k="${k}" data-i="${i}" data-d="1" ${i === arr.length - 1 ? 'disabled' : ''}>${icon('down')} ${B('નીચે', 'Down')}</button>
     <button type="button" class="btn sm danger" data-act="edDel" data-k="${k}" data-i="${i}">${icon('trash')} ${B('કાઢી નાખો', 'Delete')}</button></div>${fields(`${k}.${i}`, it)}</div></div>`;
-  }).join('') + (arr.length >= MAXN[k] ? `<p class="muted">${B('મહત્તમ સંખ્યા પહોંચી ગઈ', 'Maximum number reached')} (${MAXN[k]})</p>` : `<button type="button" class="btn pri block" data-act="edAdd" data-k="${k}">${icon('plus')} ${B('ઉમેરો', 'Add')}: ${nm[0]} / ${nm[1]}</button>`) + (arr.length ? '' : `<p class="muted mt">${B('હજી કંઈ ઉમેર્યું નથી', 'Nothing added yet')}</p>`);
+  }).join('') + (arr.length < 3 ? addBtn : '') + (arr.length ? '' : `<p class="muted mt">${B('હજી કંઈ ઉમેર્યું નથી', 'Nothing added yet')}</p>`);
 }
 const dateF = p => one(p, B('તારીખ', 'Date'), { type: 'date', max: 10 });
 const SEC = {
@@ -601,7 +658,7 @@ V.editor = () => {
   const dd = ED.dirtyA || {};
   if (ED.ui.det && ED.priv && ED.priv.students.some(x => x.id === ED.ui.det)) return `<div class="ed">${offBar()}${detailView(ED.ui.det)}${barHtml()}</div>`;
   ED.ui.det = '';
-  return `<div class="ed">${offBar()}${h1(ED.role === 'admin' ? B('સાઇટ અને સ્ટાફ માહિતી', 'Site and staff data') : B('સ્ટાફ વિભાગ', 'Staff area'))}
+  return `<div class="ed tab-${tab[0]}">${offBar()}${h1(ED.role === 'admin' ? B('સાઇટ અને સ્ટાફ માહિતી', 'Site and staff data') : B('સ્ટાફ વિભાગ', 'Staff area'))}
   ${ED.expired ? `<div class="alert" role="alert">${B('સત્ર પૂરું થયું — ફરી લૉગિન કરો. તમે લખેલી માહિતી સલામત છે.', 'Session expired — log in again. What you typed is kept.')}</div>${loginForm()}` : ''}
   <div class="tabs" role="tablist" aria-label="${B('વિભાગો', 'Sections')}">${tabs.map(t => `<button type="button" role="tab" data-act="edTab" data-v="${t[0]}" data-dirty="${!!dd[tabArea(t[0])]}" aria-selected="${t[0] === tab[0]}">${t[1]}<small>${t[2]}</small></button>`).join('')}</div>
   <h2 class="sec">${tab[1]} / ${tab[2]}</h2>${draftBanner(tabArea(tab[0]))}${conflictBox(tabArea(tab[0]))}${SEC[tab[0]]()}
@@ -853,11 +910,11 @@ function stMatch(s, o = {}) {
 const visRows = () => stSort(ED.priv.students.filter(s => stMatch(s, { active: 1 })));
 const parseNum = raw => { const t = toAscii(String(raw)).trim().replace(',', '.'); return /^\d+(\.\d+)?$/.test(t) ? Math.round(parseFloat(t) * 100) / 100 : NaN; };
 const pctTxt = n => String(Math.round(n * 10) / 10);
-function filterBar(search) {
+function filterBar(search, extra) {
   const st = ED.priv.students, U = ED.ui, bs = uniq(st.map(s => s.batch)), ss = uniq(['1', '2', '3', '4'].concat(st.map(s => s.sem)));
-  return `<div class="fbar">${search ? `<div class="fq"><input id="fq" type="search" value="${esc(U.q)}" placeholder="${esc(B('શોધો', 'Search') + ': ' + B('નામ, રોલ', 'name, roll'))}" aria-label="${esc(B('શોધો', 'Search'))}" autocomplete="off" enterkeyhint="search"></div>` : ''}
+  return `<div class="fbar${extra ? ' x3' : ''}">${search ? `<div class="fq"><input id="fq" type="search" value="${esc(U.q)}" placeholder="${esc(B('શોધો', 'Search') + ': ' + B('નામ, રોલ', 'name, roll'))}" aria-label="${esc(B('શોધો', 'Search'))}" autocomplete="off" enterkeyhint="search"></div>` : ''}
   <div><label for="fbatch">${B('બેચ', 'Batch')}</label><select id="fbatch">${[['', B('બધા', 'All')]].concat(bs.map(b => [b, esc(b)])).map(([v, t]) => `<option value="${esc(v)}"${v === U.batch ? ' selected' : ''}>${t}</option>`).join('')}</select></div>
-  <div><label for="fsem">${B('સેમેસ્ટર', 'Semester')}</label><select id="fsem">${[['', B('બધા', 'All')]].concat(ss.map(b => [b, esc(b)])).map(([v, t]) => `<option value="${esc(v)}"${v === U.sem ? ' selected' : ''}>${t}</option>`).join('')}</select></div></div>`;
+  <div><label for="fsem">${B('સેમેસ્ટર', 'Semester')}</label><select id="fsem">${[['', B('બધા', 'All')]].concat(ss.map(b => [b, esc(b)])).map(([v, t]) => `<option value="${esc(v)}"${v === U.sem ? ' selected' : ''}>${t}</option>`).join('')}</select></div>${extra || ''}</div>`;
 }
 const LIST = { trainees: () => trList(), attendance: () => attList(), marks: () => mkList() };
 function refreshList() { const t = $('#tlist'); if (t && LIST[ED.tab]) t.innerHTML = LIST[ED.tab](); }
@@ -923,7 +980,7 @@ function attRow(s) {
 /* live counts: Present / Absent / Leave / Not marked */
 function attCounts(rows) {
   const d = dayOf(), c = { P: 0, A: 0, L: 0 }; rows.forEach(s => { if (d[s.id]) c[d[s.id]]++; });
-  const cell = (k, n, g, e) => `<div class="ac ${k}" data-c="${k}"><b>${n}</b><span>${g}<br>${e}</span></div>`;
+  const cell = (k, n, g, e) => k === 'n' && n > 0 && rows.length ? `<button type="button" class="ac n" data-c="n" data-act="attNext" aria-label="${esc(B('પછીનું બાકી નામ બતાવો', 'Jump to the next unmarked name') + ' — ' + n)}"><b>${n}</b><span>${g}<br>${e} ↓</span></button>` : `<div class="ac ${k}" data-c="${k}"><b>${n}</b><span>${g}<br>${e}</span></div>`;
   return `<div class="acounts" id="attc">${cell('p', c.P, 'હાજર', 'Present')}${cell('a', c.A, 'ગેરહાજર', 'Absent')}${cell('l', c.L, 'રજા', 'Leave')}${cell('n', rows.length - c.P - c.A - c.L, 'બાકી', 'Not marked')}</div>`;
 }
 function attStats(s) {
@@ -942,9 +999,33 @@ function attList() {
       (rows.length ? rows.map(s => { const x = attStats(s), low = x.pc !== null && x.pc < 80; return `<button type="button" class="srow btnlike${low ? ' low' : ''}" data-srow="${esc(s.id)}" data-act="stOpen" data-s="${esc(s.id)}"><span class="top"><b>${esc(stName(s))}</b><span class="pc">${x.pc === null ? '—' : pctTxt(x.pc) + '%'}</span></span><span class="bar${low ? ' bad' : ''}" aria-hidden="true"><i style="width:${x.pc || 0}%"></i></span><span class="sub">${x.t ? `P ${x.p} · A ${x.a} · L ${x.l} · ${B('કુલ', 'Total')} ${x.t}` : B('હજી હાજરી નોંધાઈ નથી', 'No attendance recorded yet')}${low ? ` <span class="chip bad">${B('80% થી ઓછી', 'Below 80%')}</span>` : ''}</span></button>`; }).join('') : `<div class="empty">${B('કોઈ તાલીમાર્થી નથી', 'No trainees')}</div>`);
   }
   const tools = `<div class="toolrow mt"><button type="button" class="btn" data-act="attShare">${icon('ext')} ${B('WhatsApp પર મોકલો', 'Share')}</button><button type="button" class="btn" data-act="attSumT">${icon('book')} ${B('સારાંશ (%)', 'Summary (%)')}</button><button type="button" class="btn ghost" data-act="attClear">${icon('x')} ${B('ભૂંસો', 'Clear')}</button></div>`;
-  return attCounts(rows) + `<button type="button" class="btn pri block" data-act="attAll">${icon('check')} ${B('બધા હાજર', 'All present')}</button><p class="legend mt">${B('પછી ગેરહાજરના નામ દબાવો: P → A → L', 'Then tap absentees’ names: P → A → L')}</p>` +
-    (rows.length ? rows.map(attRow).join('') + tools : `<div class="empty">${ED.priv.students.length ? B('આ પસંદગીમાં કોઈ સક્રિય તાલીમાર્થી નથી', 'No active trainees for this selection') : B('પહેલાં “તાલીમાર્થીઓ” વિભાગમાં તાલીમાર્થી ઉમેરો', 'First add trainees in the “Trainees” tab')}</div>`);
+  return attCounts(rows) + `<div class="qrow"><button type="button" class="btn pri" data-act="attAll">${icon('check')} ${B('બધા હાજર', 'All present')}</button><button type="button" class="btn" data-act="attRollT" aria-expanded="${!!ED.ui.rollOpen}" aria-controls="rollbox"># ${B('રોલ નં.', 'Roll no.')}</button></div>${ED.ui.rollOpen ? rollBox() : ''}<p class="legend">${B('પછી ગેરહાજરના નામ દબાવો: P → A → L', 'Then tap absentees’ names: P → A → L')}</p>` +
+    (rows.length ? '<div class="agrid">' + rows.map(attRow).join('') + '</div>' + tools : `<div class="empty">${ED.priv.students.length ? B('આ પસંદગીમાં કોઈ સક્રિય તાલીમાર્થી નથી', 'No active trainees for this selection') : B('પહેલાં “તાલીમાર્થીઓ” વિભાગમાં તાલીમાર્થી ઉમેરો', 'First add trainees in the “Trainees” tab')}</div>`);
 }
+/* absentees by roll number: type "7, 23 41" -> those become Absent (and, when nobody is marked yet, everyone else Present) */
+const rollBox = () => `<div class="rollbox" id="rollbox"><label for="rollabs" class="sr">${B('ગેરહાજર રોલ નંબર', 'Absent roll numbers')}</label><div class="row"><input id="rollabs" type="text" inputmode="numeric" enterkeyhint="done" autocomplete="off" placeholder="${esc(B('ગેરહાજર રોલ નં. દા.ત. 7, 23, 41', 'Absent roll nos. e.g. 7, 23, 41'))}"><button type="button" class="btn pri" data-act="attRollGo">${B('લાગુ કરો', 'Apply')}</button></div><p>${B('રોલ નંબર અલ્પવિરામ કે જગ્યાથી જુદા કરો. હજી કોઈ નિશાન ન હોય તો બાકીના બધા હાજર થશે.', 'Separate roll numbers with commas or spaces. If nothing is marked yet, everyone else becomes Present.')}</p><div id="rollmsg" class="ferr" role="status"></div></div>`;
+const rollKey = r => { const t = toAscii(String(r)).trim().toLowerCase(); return /^\d+$/.test(t) ? String(+t) : t; };
+ACT.attRollT = () => { ED.ui.rollOpen = !ED.ui.rollOpen; refreshList(); if (ED.ui.rollOpen) setTimeout(() => { const i = $('#rollabs'); if (i) i.focus(); }, 0); };
+ACT.attRollGo = () => {
+  const inp = $('#rollabs'), msg = $('#rollmsg'); if (!inp) return;
+  const want = toAscii(inp.value).split(/[\s,;.\u0964]+/).filter(Boolean); if (!want.length) { if (msg) msg.textContent = B('રોલ નંબર લખો', 'Type at least one roll number'); inp.focus(); return; }
+  const rows = visRows(), byRoll = new Map(); rows.forEach(s => { const k = rollKey(s.roll); if (k && !byRoll.has(k)) byRoll.set(k, s); });
+  const hit = [], miss = []; want.forEach(w => { const s = byRoll.get(rollKey(w)); if (s) { if (!hit.includes(s)) hit.push(s); } else miss.push(w); });
+  if (!hit.length) { if (msg) msg.textContent = B('આ રોલ નંબર મળ્યા નથી: ', 'No trainee has these roll numbers: ') + miss.join(', '); inp.focus(); return; }
+  const day = ED.priv.attendance[ED.attDate], before = day ? Object.assign({}, day) : null, fresh = !rows.some(s => (dayOf()[s.id]));
+  if (fresh) rows.forEach(s => setMark(s.id, 'P'));
+  hit.forEach(s => { if (dayOf()[s.id] !== 'A') setMark(s.id, 'A'); });
+  ED.ui.rollOpen = miss.length > 0; edMark(); refreshList(); stripDot();
+  const m2 = $('#rollmsg'); if (m2 && miss.length) { m2.textContent = B('મળ્યા નથી: ', 'Not found: ') + miss.join(', '); const i2 = $('#rollabs'); if (i2) i2.value = miss.join(', '); }
+  undoToast(`${B('ગેરહાજર', 'Absent')}: ${hit.length}${fresh ? ' · ' + B('બાકી બધા હાજર', 'rest present') : ''}`, () => { if (before) ED.priv.attendance[ED.attDate] = before; else delete ED.priv.attendance[ED.attDate]; edMark(); refreshList(); stripDot(); });
+};
+document.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target && e.target.id === 'rollabs') { e.preventDefault(); ACT.attRollGo(); } });
+/* jump to the next name that is not marked yet (after the one in view) */
+ACT.attNext = () => {
+  const d = dayOf(), rows = [...document.querySelectorAll('.arow')].filter(r => !d[r.dataset.sid]); if (!rows.length) return;
+  const mid = innerHeight * .4, nxt = rows.find(r => r.getBoundingClientRect().top > mid + 4) || rows[0];
+  nxt.scrollIntoView({ block: 'center', behavior: 'smooth' }); nxt.classList.remove('hl'); void nxt.offsetWidth; nxt.classList.add('hl');
+};
 /* date row with prev/next day, a warning for Sundays and future dates, and a month strip with a dot on every recorded day */
 const WD = { gu: ['ર', 'સો', 'મં', 'બુ', 'ગુ', 'શુ', 'શ'], en: ['S', 'M', 'T', 'W', 'T', 'F', 'S'] };
 const dayDate = d => new Date(d + 'T00:00:00');
@@ -963,13 +1044,13 @@ function attTop() {
     const d = ym + '-' + String(k).padStart(2, '0'), rec = Object.keys(ED.priv.attendance[d] || {}).some(x => ids.has(x)), w = dayDate(d).getDay();
     days += `<button type="button" class="dy${w === 0 ? ' sun' : ''}${d === t ? ' now' : ''}" data-act="attDay" data-d="${d}" aria-pressed="${d === ED.attDate}" aria-label="${esc(fmtDate(d) + (rec ? ' ✓' : ''))}"><small>${wd[w]}</small><b>${k}</b>${rec ? '<i class="dt" data-rec="1"></i>' : '<i class="dt" style="visibility:hidden"></i>'}</button>`;
   }
-  return `<div class="f"><label for="attdate">${B('તારીખ', 'Date')}</label><div class="datebar"><button type="button" class="btn" data-act="attStep" data-n="-1" aria-label="${esc(B('આગલો દિવસ', 'Previous day'))}">‹</button><input id="attdate" type="date" value="${esc(ED.attDate)}"><button type="button" class="btn" data-act="attStep" data-n="1" aria-label="${esc(B('પછીનો દિવસ', 'Next day'))}">›</button></div></div>${attWarn()}
+  return `<div class="f"><label for="attdate" class="datelab">${B('તારીખ', 'Date')}</label><div class="datebar"><button type="button" class="btn" data-act="attStep" data-n="-1" aria-label="${esc(B('આગલો દિવસ', 'Previous day'))}">‹</button><input id="attdate" type="date" value="${esc(ED.attDate)}"><button type="button" class="btn" data-act="attStep" data-n="1" aria-label="${esc(B('પછીનો દિવસ', 'Next day'))}">›</button></div></div>${attWarn()}
   <div class="calh"><button type="button" class="btn sm" data-act="attMon" data-n="-1" aria-label="${esc(B('પાછલો મહિનો', 'Previous month'))}">‹</button><b>${esc(monthTitle(ym))}</b><button type="button" class="btn sm" data-act="attMon" data-n="1" aria-label="${esc(B('આવતો મહિનો', 'Next month'))}">›</button></div><div class="strip" id="strip">${days}</div>`;
 }
 function attTopRefresh() { const t = $('#attTop'); if (t) { t.innerHTML = attTop(); attStripScroll(); } }
 function attStripScroll() { const st = $('#strip'), a = st && st.querySelector('[aria-pressed=true]'); if (st && a) st.scrollLeft = Math.max(0, a.offsetLeft - (st.clientWidth - a.offsetWidth) / 2); }
-SEC.attendance = () => lockNote() + help('તારીખ પસંદ કરો, “બધા હાજર” દબાવો, પછી ગેરહાજર હોય તેમના નામ પર દબાવો (P → A → L). છેલ્લે “સાચવો”.', 'Pick the date, tap “All present”, then tap the names of absentees (P → A → L). Finally press Save.') +
-  `<div id="attTop">${attTop()}</div>` + filterBar(false) + `<div id="tlist">${attList()}</div>`;
+SEC.attendance = () => help('તારીખ પસંદ કરો, “બધા હાજર” દબાવો, પછી ગેરહાજર હોય તેમના નામ પર દબાવો (P → A → L). છેલ્લે “સાચવો”.', 'Pick the date, tap “All present”, then tap the names of absentees (P → A → L). Finally press Save.') +
+  `<div id="attTop">${attTop()}</div>` + filterBar(false) + `<div id="tlist">${attList()}</div>` + lockNote();
 function setMark(sid, v) {
   const att = ED.priv.attendance, day = att[ED.attDate] || (att[ED.attDate] = {});
   if (v && day[sid] !== v) day[sid] = v; else delete day[sid];
@@ -1039,7 +1120,7 @@ function mkRows(ex) {
   return r.map((s, i) => [s, i]).sort((a, b) => { const x = markVal(ex, a[0].id), y = markVal(ex, b[0].id); return (x === null) - (y === null) || (y || 0) - (x || 0) || a[1] - b[1]; }).map(x => x[0]);
 }
 function mkStatsHtml(ex, rows) {
-  const v = rows.map(s => markVal(ex, s.id)).filter(n => n !== null), k = (id, val, l) => `<div class="kpi" data-st="${id}"><div class="v">${val}</div><div class="l">${l}</div></div>`;
+  const v = rows.map(s => markVal(ex, s.id)).filter(n => n !== null), k = (id, val, l) => id === 'n' && v.length < rows.length ? `<button type="button" class="kpi n mkbtn" data-st="n" data-act="mkNext" aria-label="${esc(B('પછીનો ખાલી ગુણ', 'Jump to the next empty mark'))}"><div class="v">${val}</div><div class="l">${l} ↓</div></button>` : `<div class="kpi" data-st="${id}"><div class="v">${val}</div><div class="l">${l}</div></div>`;
   return `<div class="stats" id="mkstats">${k('avg', v.length ? f2(v.reduce((a, b) => a + b, 0) / v.length) : '—', B('સરેરાશ', 'Average'))}${k('max', v.length ? f2(Math.max(...v)) : '—', B('સૌથી વધુ', 'Highest'))}${k('min', v.length ? f2(Math.min(...v)) : '—', B('સૌથી ઓછા', 'Lowest'))}${k('n', `${v.length}/${rows.length}`, B('ગુણ લખાયા', 'Entered'))}</div>`;
 }
 function mkRow(ex, s) {
@@ -1065,10 +1146,18 @@ const newExamForm = () => `<form data-form="newExam" class="card" novalidate><h3
   <div class="bi"><div><label for="ex_date">${B('તારીખ', 'Date')}</label><input id="ex_date" name="ex_date" type="date" value="${esc(today())}"></div><div><label for="ex_max">${B('કુલ ગુણ', 'Max marks')}</label><input id="ex_max" name="ex_max" type="text" inputmode="decimal" autocomplete="off" placeholder="20" enterkeyhint="done"></div></div>
   <div id="exerr" class="ferr" role="alert"></div><div class="row"><button type="submit" class="btn pri">${icon('check')} ${B('બનાવો', 'Create')}</button><button type="button" class="btn ghost" data-act="exNewT">${B('રદ કરો', 'Cancel')}</button></div></form>`;
 SEC.marks = () => {
-  const a = ED.priv.exams, ex = curExam();
-  return lockNote() + help('પહેલાં “નવી પરીક્ષા” બનાવો (નામ, તારીખ, કુલ ગુણ). પછી પરીક્ષા પસંદ કરી દરેક તાલીમાર્થીના ગુણ લખો. કુલ ગુણથી વધુ ગુણ સાચવી શકાશે નહીં.', 'First create a “New exam” (name, date, max marks). Then pick the exam and enter each trainee’s marks. Marks above the maximum cannot be saved.') +
-    (ED.ui.newExam ? newExamForm() : (a.length >= MAXEXAM ? '' : `<button type="button" class="btn pri block" data-act="exNewT">${icon('plus')} ${B('નવી પરીક્ષા', 'New exam')}</button>`)) +
-    (ex ? `<div class="f mt"><label for="examsel">${B('પરીક્ષા પસંદ કરો', 'Choose exam')}</label><select id="examsel">${a.map(e => `<option value="${esc(e.id)}"${e === ex ? ' selected' : ''}>${esc(exPrev(e) + (e.date ? ' · ' + e.date : '') + ' (' + e.max + ')')}</option>`).join('')}</select></div>${exCard(ex)}${filterBar(false)}<div class="f"><label for="mksort">${B('ક્રમ', 'Sort')}</label><select id="mksort"><option value="roll"${ED.ui.mkSort !== 'marks' ? ' selected' : ''}>${B('રોલ નંબર પ્રમાણે', 'By roll number')}</option><option value="marks"${ED.ui.mkSort === 'marks' ? ' selected' : ''}>${B('ગુણ પ્રમાણે (વધુ → ઓછા)', 'By marks (high → low)')}</option></select></div><div id="tlist">${mkList()}</div>` : `<p class="muted mt">${B('હજી કોઈ પરીક્ષા નથી', 'No exams yet')}</p>`);
+  const a = ED.priv.exams, ex = curExam(), canNew = a.length < MAXEXAM;
+  const newBtn = ex ? `<button type="button" class="btn" data-act="exNewT" aria-expanded="${!!ED.ui.newExam}">${icon('plus')} ${B('નવી', 'New')}</button>` : `<button type="button" class="btn pri block" data-act="exNewT">${icon('plus')} ${B('નવી પરીક્ષા', 'New exam')}</button>`;
+  const sortSel = `<div><label for="mksort">${B('ક્રમ', 'Sort')}</label><select id="mksort"><option value="roll"${ED.ui.mkSort !== 'marks' ? ' selected' : ''}>${B('રોલ', 'Roll')}</option><option value="marks"${ED.ui.mkSort === 'marks' ? ' selected' : ''}>${B('ગુણ ↓', 'Marks ↓')}</option></select></div>`;
+  return help('પહેલાં “નવી પરીક્ષા” બનાવો (નામ, તારીખ, કુલ ગુણ). પછી પરીક્ષા પસંદ કરી દરેક તાલીમાર્થીના ગુણ લખો. કુલ ગુણથી વધુ ગુણ સાચવી શકાશે નહીં.', 'First create a “New exam” (name, date, max marks). Then pick the exam and enter each trainee’s marks. Marks above the maximum cannot be saved.') +
+    (ex ? `<div class="newrow"><div class="f"><label for="examsel" class="sr">${B('પરીક્ષા પસંદ કરો', 'Choose exam')}</label><select id="examsel">${a.map(e => `<option value="${esc(e.id)}"${e === ex ? ' selected' : ''}>${esc(exPrev(e) + (e.date ? ' · ' + e.date : '') + ' (' + e.max + ')')}</option>`).join('')}</select></div>${canNew && !ED.ui.newExam ? newBtn : ''}</div>` : '') +
+    (ED.ui.newExam ? newExamForm() : (!ex && canNew ? newBtn : '')) +
+    (ex ? `${exCard(ex)}${filterBar(false, sortSel)}<div id="tlist">${mkList()}</div>${lockNote()}` : `<p class="muted mt">${B('હજી કોઈ પરીક્ષા નથી', 'No exams yet')}</p>${lockNote()}`);
+};
+ACT.mkNext = () => {
+  const inp = [...document.querySelectorAll('.mrow .mv')].filter(i => i.value.trim() === ''); if (!inp.length) return;
+  const mid = innerHeight * .4, nx = inp.find(i => i.closest('.mrow').getBoundingClientRect().top > mid + 4) || inp[0];
+  nx.scrollIntoView({ block: 'center' }); nx.focus({ preventScroll: true }); const r = nx.closest('.mrow'); r.classList.remove('hl'); void r.offsetWidth; r.classList.add('hl');
 };
 ACT.exNewT = () => { ED.ui.newExam = !ED.ui.newExam; rerender(); if (ED.ui.newExam) setTimeout(() => { const i = $('#ex_gu'); if (i) { i.focus({ preventScroll: true }); i.scrollIntoView({ block: 'center' }); } }, 0); };
 FORMS.newExam = (f, d) => {
@@ -1379,7 +1468,7 @@ function postStaff() { attStripScroll(); netUpdate(); remindUpdate(); }
 (function boot() {
   try { loadSession(); } catch (e) { }
   document.documentElement.lang = SES.lang === 'en' ? 'en' : 'gu';
-  wireEvents(); render(); loadContent();
+  loadCached(); wireEvents(); render(); loadContent();
 })();
 </script>
 </body>

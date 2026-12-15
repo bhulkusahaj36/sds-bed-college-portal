@@ -1,6 +1,16 @@
 /* ===== PUBLIC PAGES. Facts: docs/00-brief.md. Editable values come from C (content) and are always escaped. ===== */
 const pre = v => { const t = T(v); return t.trim() ? `<p class="pre">${esc(t)}</p>` : ''; };
-const noticeCard = n => { const d = fmtDate(n.date), l = safeUrl(n.link); return card((n.pinned ? `<span class="chip warn notice-pin">${icon('bell')} ${L('મહત્વની', 'Pinned')}</span>` : '') + tx(n.title), `${d ? `<p class="small muted">${esc(d)}</p>` : ''}${pre(n.body)}${l ? `<p class="mb0">${link(l, L('વધુ માહિતી', 'More information'))}</p>` : ''}`); };
+/* a notice dated within the last 14 days gets a "New" chip */
+const isNewNotice = n => { if (!/^\d{4}-\d{2}-\d{2}$/.test(n.date || '')) return false; const a = new Date(n.date + 'T00:00:00'), b = new Date(today() + 'T00:00:00'), d = Math.round((b - a) / 864e5); return d >= 0 && d <= 14; };
+const newChip = n => isNewNotice(n) ? `<span class="chip new">${L('નવી', 'New')}</span>` : '';
+const noticeCard = n => { const d = fmtDate(n.date), l = safeUrl(n.link); return card((n.pinned ? `<span class="chip warn notice-pin">${icon('bell')} ${L('મહત્વની', 'Pinned')}</span>` : '') + newChip(n) + tx(n.title), `${d ? `<p class="small muted">${esc(d)}</p>` : ''}${pre(n.body)}${l ? `<p class="mb0">${link(l, L('વધુ માહિતી', 'More information'))}</p>` : ''}`); };
+/* one-tap Call / WhatsApp / Email buttons, built ONLY from the phone and email the editor saved in Contact */
+const phoneDigits = () => String(C.contact.phone || '').replace(/[^\d+]/g, '');
+const waNumber = () => { const d = phoneDigits().replace(/^\+/, '').replace(/^00/, ''); if (/^[6-9]\d{9}$/.test(d)) return '91' + d; if (/^91[6-9]\d{9}$/.test(d)) return d; return ''; };
+const emailOk = () => /^[^\s@<>"]+@[^\s@<>"]+\.[^\s@<>"]+$/.test(String(C.contact.email || '').trim());
+const callBtn = () => phoneDigits().length >= 5 ? `<a class="btn call" href="${esc('tel:' + phoneDigits())}">${icon('phone')} ${L('કૉલ કરો', 'Call')}</a>` : '';
+const waBtn = () => waNumber() ? `<a class="btn wa" href="${esc('https://wa.me/' + waNumber())}" target="_blank" rel="noopener noreferrer">${icon('ext')} WhatsApp</a>` : '';
+const contactBtns = () => { const b = callBtn() + waBtn() + (emailOk() ? `<a class="btn" href="${esc('mailto:' + C.contact.email.trim())}">${icon('mail')} ${L('ઇમેઇલ', 'Email')}</a>` : ''); return b ? `<div class="cbtns">${b}</div>` : ''; };
 const contactRows = () => {
   const c = C.contact, rows = [];
   if (T(c.address).trim()) rows.push(`<p>${icon('map')} <span class="pre">${tx(c.address)}</span></p>`);
@@ -13,11 +23,11 @@ const contactRows = () => {
 const OFF_LINK = () => `<a href="${OFFICIAL}" target="_blank" rel="noopener noreferrer">${L('સત્તાવાર વેબસાઇટ', 'Official website')}</a>`;
 V[''] = () => `<section class="hero"><div><span class="chip" style="background:#ffffff26;color:#fff">${L('પરીક્ષણ આવૃત્તિ', 'Testing version')}</span><h1 class="mt">${L('શ્રી એસ. ડી. શેઠિયા બી.એડ. કૉલેજ', 'Shree S. D. Shethia College of Education')}</h1><p class="lead">${L('“ભાવિ શિક્ષકોને સશક્ત બનાવવા” — કચ્છના મુન્દ્રામાં ૧૯૭૦થી શિક્ષક-તાલીમ.', '“Empower Prospective Teachers” — teacher education in Mundra, Kachchh since 1970.')}</p>
 <p class="small">${L('અનુદાનિત (ગ્રાન્ટ-ઇન-એઇડ) બી.એડ. કૉલેજ · બે વર્ષ (૪ સેમેસ્ટર) · સંલગ્ન: KSKV કચ્છ યુનિવર્સિટી, ભુજ', 'Grant-in-aid B.Ed college · two years (4 semesters) · Affiliated to KSKV Kachchh University, Bhuj')}</p>
-<div class="row"><a class="btn saf" href="#/admission">${L('પ્રવેશ માહિતી', 'Admission info')}</a><a class="btn ghost" href="#/contact">${L('સંપર્ક', 'Contact')}</a></div></div><div class="art">${heroArt()}</div></section>
+<div class="row"><a class="btn saf" href="#/admission">${L('પ્રવેશ માહિતી', 'Admission info')}</a><a class="btn ghost" href="#/contact">${L('સંપર્ક', 'Contact')}</a>${callBtn().replace('btn call', 'btn ghost')}</div></div><div class="art">${heroArt()}</div></section>
 <div class="g4">${kpi('1970', L('સ્થાપના', 'Established'))}${kpi('2 ' + L('વર્ષ', 'yrs'), L('B.Ed · ૪ સેમેસ્ટર', 'B.Ed · 4 semesters'))}${kpi(esc(C.programme.intake), L('પ્રવેશ ક્ષમતા', 'Intake seats'))}${kpi(L('ગ્રાન્ટ-ઇન-એઇડ', 'Grant-in-aid'), L('અનુદાનિત કૉલેજ', 'Government-aided college'))}</div>
-${card(L('તાજી સૂચનાઓ', 'Latest notices'), (sortedNotices().slice(0, 3).map(n => `<div class="mb0" style="margin-bottom:12px"><b>${n.pinned ? icon('bell') + ' ' : ''}${tx(n.title)}</b>${fmtDate(n.date) ? `<br><span class="small muted">${esc(fmtDate(n.date))}</span>` : ''}${pre(n.body).replace('<p ', '<p style="margin:.2em 0 0" ')}${safeUrl(n.link) ? `<div>${link(n.link, L('વધુ માહિતી', 'More information'))}</div>` : ''}</div>`).join('') || SOON()) + `<p class="mb0 mt"><a href="#/notices">${L('બધી સૂચનાઓ', 'All notices')}</a></p>`)}
+${card(L('તાજી સૂચનાઓ', 'Latest notices'), (sortedNotices().slice(0, 3).map(n => `<div class="mb0" style="margin-bottom:12px"><b>${n.pinned ? icon('bell') + ' ' : ''}${newChip(n)}${tx(n.title)}</b>${fmtDate(n.date) ? `<br><span class="small muted">${esc(fmtDate(n.date))}</span>` : ''}${pre(n.body).replace('<p ', '<p style="margin:.2em 0 0" ')}${safeUrl(n.link) ? `<div>${link(n.link, L('વધુ માહિતી', 'More information'))}</div>` : ''}</div>`).join('') || SOON()) + `<p class="mb0 mt"><a href="#/notices">${L('બધી સૂચનાઓ', 'All notices')}</a></p>`)}
 ${T(C.about.intro).trim() ? card(L('કૉલેજ વિશે', 'About the college'), pre(C.about.intro) + `<a href="#/about">${L('વધુ વાંચો', 'Read more')}</a>`) : ''}
-<div class="card tint"><b>${L('સંપર્ક', 'Contact')}:</b> ${contactRows() ? `<div class="mt">${contactRows()}</div>` : `${L('વિગતો ટૂંક સમયમાં ઉમેરાશે; સત્તાવાર વેબસાઇટ જુઓ', 'details will be added soon; see the official website')} — ${OFF_LINK()}`}</div>`;
+<div class="card tint"><b>${L('સંપર્ક', 'Contact')}:</b> ${contactRows() ? `<div class="mt">${contactBtns()}${contactRows()}</div>` : `${L('વિગતો ટૂંક સમયમાં ઉમેરાશે; સત્તાવાર વેબસાઇટ જુઓ', 'details will be added soon; see the official website')} — ${OFF_LINK()}`}</div>`;
 V.about = () => h1(L('કૉલેજ પરિચય', 'About the college')) +
   (T(C.about.intro).trim() ? card(L('પરિચય', 'Introduction'), pre(C.about.intro)) : '') +
   card(L('આચાર્યનો સંદેશ', 'Message from the Principal'), T(C.about.principalMsg).trim() ? pre(C.about.principalMsg) : SOON()) +
@@ -49,6 +59,6 @@ V.events = () => h1(L('કાર્યક્રમો', 'Events')) + (C.events.l
 V.results = () => h1(L('પરિણામ', 'Results')) + (C.results.length ? C.results.map(r => card(esc(r.year), pre(r.text) || '')).join('') : SOON());
 V.links = () => h1(L('ઉપયોગી કડીઓ', 'Useful links')) + `<p>${L('સત્તાવાર વેબસાઇટ', 'Official website')}: <a href="${OFFICIAL}" target="_blank" rel="noopener noreferrer">${OFFICIAL}</a></p>` + (C.links.length ? `<ul>${C.links.map(l => `<li>${link(l.url, T(l.label) || l.url)}</li>`).join('')}</ul>` : SOON());
 V.contact = () => h1(L('સંપર્ક', 'Contact')) +
-  card(L('કૉલેજનું સરનામું અને સંપર્ક', 'Address and contact'), contactRows() + (String(C.contact.phone).trim() || String(C.contact.email).trim() ? '' : `<p class="small muted mb0">${L('ફોન અને ઇમેઇલ ટૂંક સમયમાં ઉમેરાશે; સત્તાવાર વેબસાઇટ જુઓ', 'Phone and email will be added soon; see the official website')} — ${OFF_LINK()}</p>`)) +
+  card(L('કૉલેજનું સરનામું અને સંપર્ક', 'Address and contact'), contactBtns() + contactRows() + (String(C.contact.phone).trim() || String(C.contact.email).trim() ? '' : `<p class="small muted mb0">${L('ફોન અને ઇમેઇલ ટૂંક સમયમાં ઉમેરાશે; સત્તાવાર વેબસાઇટ જુઓ', 'Phone and email will be added soon; see the official website')} — ${OFF_LINK()}</p>`)) +
   `<div class="g2">${card(L('પૂછપરછ', 'Enquiries'), `<p class="mb0">${L('પ્રવેશ અને અન્ય પૂછપરછ માટે કૉલેજ ઓફિસનો સંપર્ક કરો.', 'For admission and other enquiries, please contact the college office.')}</p>`)}
   ${card(L('ફરિયાદ', 'Grievances'), `<p class="mb0">${L('કોઈ ફરિયાદ કે સૂચન માટે કૉલેજ ઓફિસનો સંપર્ક કરો.', 'For any grievance or suggestion, please contact the college office.')}</p>`)}</div>`;

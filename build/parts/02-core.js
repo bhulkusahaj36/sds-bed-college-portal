@@ -72,6 +72,7 @@ function renderFoot() {
   <div class="small">${L('આ પરીક્ષણ આવૃત્તિ છે — કૉલેજની સત્તાવાર વેબસાઇટ નથી; માહિતી અધૂરી હોઈ શકે. કૉલેજનો લોગો વાપર્યો નથી.', 'This is a testing version — not the college’s official website; information may be incomplete. The college logo is not used.')}</div>
   <div class="small"><a class="stafflink" href="#/editor">સ્ટાફ લૉગિન / Staff login</a></div></div>`;
 }
+ACT.retryContent = () => { CONTENT_STATE = 'loading'; rerender(); loadContent(); };
 ACT.lang = el => { SES.lang = el.dataset.v === 'en' ? 'en' : 'gu'; saveSession(); rerender(); };
 ACT.ts = el => { SES.ts = /^[sml]$/.test(el.dataset.v) ? el.dataset.v : 'm'; saveSession(); rerender(); };
 function toast(msg, kind = '') {
