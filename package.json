@@ -1,0 +1,7 @@
+{
+  "name": "sds-bed-college-portal",
+  "private": true,
+  "scripts": { "build": "sh build/parts/build.sh", "dev": "node dev-server.js" },
+  "dependencies": { "@vercel/blob": "^2.0.0" },
+  "engines": { "node": ">=20" }
+}

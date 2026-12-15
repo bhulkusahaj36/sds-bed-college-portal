@@ -1,0 +1,6 @@
+qa/
+docs/
+build/
+tools/
+dev-server.js
+.data/
