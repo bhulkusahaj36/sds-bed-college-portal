@@ -39,3 +39,19 @@ Run `node tools/make-admin.js <login-id>` again, replace `ADMIN_PASS_HASH` (and 
 
 ## Passwords are never stored in git
 Only a salted scrypt hash lives in an environment variable on the host; the password itself is shown once by the script. `.env*` and `.data/` are git-ignored. Do not paste real passwords into the repo, issues or chat.
+
+## Live setup (current): GitHub Pages + Cloudflare Worker
+
+- The public site is served by GitHub Pages from `main`.
+- Login and saving go to the Cloudflare Worker `sds-college-api` (`worker/index.js`) at `https://sds-college-api.shjpatel21.workers.dev`. Content is stored in the KV namespace `sds-college-content`, which keeps the last 30 versions.
+- The page picks the Worker automatically when it is opened from `*.github.io`. Locally it uses `dev-server.js`.
+- The login ID is set in `worker/wrangler.toml` (`ADMIN_ID`). The password hash and the session key are Worker secrets, never stored in git.
+- Change the password:
+  ```bash
+  cd worker && printf '%s' 'NEW-PASSWORD' | node make-hash.mjs | npx wrangler secret put ADMIN_PASS_HASH
+  ```
+- Log everyone out:
+  ```bash
+  node -e "process.stdout.write(require('crypto').randomBytes(36).toString('base64url'))" | npx wrangler secret put SESSION_SECRET
+  ```
+- Deploy Worker changes with `cd worker && npx wrangler deploy` (needs a Cloudflare API token).

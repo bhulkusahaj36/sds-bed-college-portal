@@ -123,7 +123,7 @@ const wipe = () => fs.rmSync(path.join(ROOT, '.data'), { recursive: true, force:
   await page.click('[data-act=edDel][data-k=links][data-i="0"]'); await page.click('[data-act=confirmOk]');
   ok(await page.locator('[data-p="links.1.label.en"]').count() === 0 && await page.inputValue('[data-p="links.0.label.en"]') === 'First', 'delete removes the item after confirm');
   /* 9 session expiry keeps typed data */
-  await ctx.clearCookies(); await fill('links.0.label.en', 'Typed before expiry'); t = await save();
+  await ctx.clearCookies(); await page.evaluate(() => localStorage.removeItem('sds.tok')); await fill('links.0.label.en', 'Typed before expiry'); t = await save();
   ok(/expired|પૂરું/.test(await page.textContent('.alert')), 'a 401 on save shows "session expired, log in again"');
   ok(await page.inputValue('[data-p="links.0.label.en"]') === 'Typed before expiry', '... and keeps the typed data');
   await page.fill('#lid', ID); await page.fill('#lpw', PW); await page.click('#lbtn'); await page.waitForFunction(() => !document.querySelector('.alert'));

@@ -117,13 +117,13 @@ async function edBoot() {
   if (ED.booting) return; ED.booting = true;
   try {
     if (location.protocol === 'file:') throw new Error('file');
-    const r = await fetch('/api/me', { cache: 'no-store', credentials: 'same-origin' }); const j = await r.json();
+    const r = await apiFetch('/api/me', { cache: 'no-store' }); const j = await r.json();
     if (j && j.loggedIn) { ED.user = j.id; await edLoad(); } else ED.stage = 'login';
   } catch (e) { ED.stage = 'login'; ED.offline = true; }
   ED.booting = false; if (route().path === 'editor') render();
 }
 async function edLoad() {
-  const r = await fetch('/api/content', { cache: 'no-store', credentials: 'same-origin' });
+  const r = await apiFetch('/api/content', { cache: 'no-store' });
   if (!r.ok) throw new Error('load');
   const j = await r.json(); ED.data = normalize(j.content); ED.orig = JSON.stringify(ED.data); ED.dirty = false; ED.stage = 'edit'; ED.expired = false;
 }
@@ -133,7 +133,7 @@ FORMS.login = async (f, d) => {
   if (!id || !pw) return loginErr(B('લૉગિન ID અને પાસવર્ડ બંને લખો', 'Enter both login ID and password'));
   const btn = $('#lbtn'); btn.disabled = true; loginErr('');
   try {
-    const r = await fetch('/api/login', { method: 'POST', headers: J, credentials: 'same-origin', body: JSON.stringify({ id, password: pw }) });
+    const r = await apiFetch('/api/login', { method: 'POST', headers: J, body: JSON.stringify({ id, password: pw }) });
     if (r.ok) {
       const j = await r.json(); ED.user = j.id || id; ED.offline = false;
       if (ED.data) { ED.expired = false; ED.stage = 'edit'; render(); toast(B('ફરી લૉગિન થયું — હવે “સાચવો” દબાવો', 'Logged in again — now press Save'), 'ok'); }
@@ -174,7 +174,7 @@ ACT.edSave = async () => {
   if (bad) { ED.tab = bad.tab; ED.focus = bad.p; openFor(bad.p); render(); const e = $('[data-err-for="' + bad.p + '"]'); if (e) e.textContent = bad.msg; toast(bad.msg, 'bad'); return; }
   ED.busy = true; const sb = $('#edsave'); if (sb) sb.disabled = true;
   try {
-    const r = await fetch('/api/content', { method: 'PUT', headers: J, credentials: 'same-origin', body: JSON.stringify({ content: ED.data }) });
+    const r = await apiFetch('/api/content', { method: 'PUT', headers: J, body: JSON.stringify({ content: ED.data }) });
     if (r.ok) {
       const j = await r.json().catch(() => ({})); ED.orig = JSON.stringify(ED.data); C = mergeC(DEFAULTS(), ED.data); CONTENT_AT = j.at || Date.now(); ED.expired = false; edMark();
       const t = new Date(j.at || Date.now()).toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' });
@@ -195,7 +195,7 @@ ACT.edMore = () => openDlg(B('વધુ', 'More'), `<p class="small muted mb0">$
   `<button type="button" class="btn ghost" data-act="closeDlg">${B('બંધ કરો', 'Close')}</button>`, { sheet: true });
 ACT.edHist = async () => {
   try {
-    const r = await fetch('/api/content?history=1', { cache: 'no-store', credentials: 'same-origin' });
+    const r = await apiFetch('/api/content?history=1', { cache: 'no-store' });
     if (r.status === 401) { expire(); toast(B('સત્ર પૂરું થયું, ફરી લૉગિન કરો', 'Session expired, log in again'), 'bad'); return; }
     if (!r.ok) throw new Error(r.status); const v = (await r.json()).versions || [];
     openDlg(B('ઇતિહાસ', 'History'), v.length ? `<p class="small muted">${B('જૂનું સંસ્કરણ ફોર્મમાં લોડ થશે; પછી “સાચવો” દબાવો.', 'An old version is loaded into the form; then press Save.')}</p><ul class="hist">${v.map((x, i) => `<li><span>${esc(fmtDT(x.at))}${i === 0 ? ` <span class="chip ok">${B('વર્તમાન', 'Current')}</span>` : ''}</span><button type="button" class="btn sm" data-act="edRestore" data-at="${esc(x.at)}">${B('પાછું લાવો', 'Restore')}</button></li>`).join('')}</ul>` : `<p>${B('હજી કોઈ સંસ્કરણ સાચવ્યું નથી.', 'No saved versions yet.')}</p>`, `<button class="btn ghost" data-act="closeDlg">${B('બંધ કરો', 'Close')}</button>`);
@@ -203,7 +203,7 @@ ACT.edHist = async () => {
 };
 ACT.edRestore = async el => {
   try {
-    const r = await fetch('/api/content?restore=' + encodeURIComponent(el.dataset.at), { cache: 'no-store', credentials: 'same-origin' });
+    const r = await apiFetch('/api/content?restore=' + encodeURIComponent(el.dataset.at), { cache: 'no-store' });
     if (r.status === 401) { closeDlg(); expire(); return; }
     if (!r.ok) throw new Error(r.status); const j = await r.json();
     ED.data = normalize(j.content); closeDlg(); edMark(); render(); toast(B('ફોર્મમાં લોડ થયું — લાગુ કરવા “સાચવો” દબાવો', 'Loaded into the form — press Save to apply'), 'ok');
@@ -212,7 +212,7 @@ ACT.edRestore = async el => {
 ACT.edLogout = () => {
   closeDlg();
   const out = async () => {
-    try { await fetch('/api/logout', { method: 'POST', headers: J, credentials: 'same-origin' }); } catch (e) { }
+    try { await apiFetch('/api/logout', { method: 'POST', headers: J }); } catch (e) { }
     ED.stage = 'login'; ED.user = null; ED.data = null; ED.orig = ''; ED.dirty = false; ED.expired = false; ED.tab = 'about';
     render(); toast(B('લૉગઆઉટ થયા', 'Logged out'), 'ok');
   };
