@@ -158,6 +158,17 @@ const daysAgo = n => iso(new Date(Date.now() - n * 864e5));
   await L.loginUI(dp, prof); await dp.click('[data-act=edTab][data-v=attendance]'); await dp.waitForTimeout(200);
   a = await dp.evaluate(L.audit); ok(a.hs <= 0 && !a.smallInputs.length, '1440 attendance: no h-scroll, inputs >= 16px ' + JSON.stringify(a));
   ok(await dp.evaluate(() => document.querySelector('.arow').getBoundingClientRect().top < innerHeight - 60), '1440: first row visible without scrolling');
+  ok(await dp.evaluate(() => { const r = [...document.querySelectorAll('.arow')].slice(0, 2).map(e => e.getBoundingClientRect().top); return Math.abs(r[0] - r[1]) < 4; }), 'CI02 1440: attendance rows in two columns');
+  ok(await dp.evaluate(() => { const l = document.querySelector('#edlast'), s = document.querySelector('#edstate'); return !l || !l.textContent || Math.abs(l.getBoundingClientRect().top - s.getBoundingClientRect().top) < 8; }), 'CI02 save bar: state and last-saved on one line');
+  /* CI02 marks auto-advance: exam 3 (max 25, empty). "3" cannot grow -> next row; "2" can (25) -> stays */
+  await dp.click('[data-act=edTab][data-v=marks]'); await dp.waitForTimeout(200);
+  await dp.selectOption('#examsel', 'x3').catch(() => {}); await dp.waitForTimeout(200);
+  const mv = dp.locator('.mrow .mv'); await mv.nth(0).focus(); await dp.keyboard.type('2'); await dp.waitForTimeout(700);
+  ok(await dp.evaluate(() => document.querySelectorAll('.mrow .mv')[0] === document.activeElement), 'CI02 marks: "2" (max 25) stays on the row');
+  await dp.keyboard.type('0'); await dp.waitForTimeout(700);
+  ok(await dp.evaluate(() => document.querySelectorAll('.mrow .mv')[0].value === '20' && document.querySelectorAll('.mrow .mv')[0] !== document.activeElement) || await dp.evaluate(() => document.querySelectorAll('.mrow .mv')[1] === document.activeElement), 'CI02 marks: "20" (max 25) moves on');
+  await dp.keyboard.type('7'); await dp.waitForTimeout(700);
+  ok(await dp.evaluate(() => document.querySelectorAll('.mrow .mv')[2] === document.activeElement && document.querySelectorAll('.mrow .mv')[1].value === '7'), 'CI02 marks: "7" auto-advances to the next row');
 
   ok(errs.length === 0, 'no console / page errors' + (errs.length ? ' ' + JSON.stringify(errs.slice(0, 4)) : ''));
   await browser.close(); await stack.stop(); process.exit(done());

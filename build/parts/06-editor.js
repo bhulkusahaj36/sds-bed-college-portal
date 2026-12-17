@@ -138,7 +138,7 @@ V.editor = () => {
   ${barHtml()}</div>`;
 };
 /* the fixed bottom bar: Save (+ state + last saved time), the 2-minute reminder, and the ⋯ sheet button */
-const barHtml = () => `<div class="edbar" id="edbar"><div class="remind" id="remind" hidden></div><button type="button" class="btn pri save" data-act="edSave" id="edsave">${icon('save')}<span class="sl"><span>${L('સાચવો', 'Save')}</span><span id="edstate"></span><span id="edlast" class="last">${esc(lastSavedTxt())}</span></span></button><button type="button" class="btn more" data-act="edMore" aria-haspopup="dialog" aria-label="${L('વધુ', 'More')}">⋯</button></div>`;
+const barHtml = () => `<div class="edbar" id="edbar"><div class="remind" id="remind" hidden></div><button type="button" class="btn pri save" data-act="edSave" id="edsave">${icon('save')}<span class="sl"><span>${L('સાચવો', 'Save')}</span><span class="st1"><span id="edstate"></span><span id="edlast" class="last">${esc(lastSavedTxt())}</span></span></span></button><button type="button" class="btn more" data-act="edMore" aria-haspopup="dialog" aria-label="${L('વધુ', 'More')}">⋯</button></div>`;
 const offBar = () => `<div class="offbar" id="offbar" role="status" ${navigator.onLine === false ? '' : 'hidden'}>${L('ઇન્ટરનેટ નથી — ડ્રાફ્ટ ફોનમાં સાચવ્યો', 'No internet — draft kept on this phone')}</div>`;
 const lastSavedTxt = () => { const at = ED.saved[tabArea(ED.tab)]; if (!at) return ''; const t = new Date(at).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }); return `${L('છેલ્લે સાચવ્યું', 'Last saved')}: ${t}`; };
 /* after each render: start the session check, restore focus, refresh the status text */
@@ -350,6 +350,7 @@ if (window.visualViewport) {
 document.addEventListener('keydown', e => {
   if (e.key !== 'Enter' || e.isComposing) return; const el = e.target;
   if (!(el.matches && el.matches('#main input[data-p],#main input[data-m]')) || el.type === 'checkbox' || el.type === 'date') return;
+  if (el.classList.contains('mv') && el.value === '' && Date.now() - (ED.adv || 0) < 1500) { e.preventDefault(); return; } /* habit Enter right after auto-advance */
   e.preventDefault(); const all = $$('#main [data-p],#main [data-m]').filter(x => x.offsetParent && x.type !== 'checkbox'), n = all[all.indexOf(el) + 1]; if (n) n.focus(); else el.blur();
 });
 if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => growAll());

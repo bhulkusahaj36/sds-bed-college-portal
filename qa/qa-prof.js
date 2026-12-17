@@ -32,7 +32,7 @@ const SHOTS = path.join(__dirname, 'shots'); fs.mkdirSync(SHOTS, { recursive: tr
   /* ---------- Today: default tab, empty state ---------- */
   ok(await p.getAttribute('[data-act=edTab][data-v=today]', 'aria-selected') === 'true', 'Today is the first tab and the default after login');
   ok((await p.locator('[data-act=edTab]').first().getAttribute('data-v')) === 'today', 'Today is the FIRST chip');
-  ok(/No active trainees|સક્રિય તાલીમાર્થી નથી/.test(await p.textContent('#main')), 'Today with no trainees says so');
+  ok(/Add trainees to start|તાલીમાર્થી ઉમેરો/.test(await p.textContent('#main')), 'Today with no trainees says so');
   await aud('today (empty)');
 
   /* professor name: profile -> header chip and greeting */
@@ -101,7 +101,7 @@ const SHOTS = path.join(__dirname, 'shots'); fs.mkdirSync(SHOTS, { recursive: tr
   /* ---------- save, then Today shows the taken state ---------- */
   t = await save(); ok(/Saved|સાચવ્યું/.test(t), 'attendance saved: ' + t);
   await tab('today');
-  const td1 = await p.textContent('#tdatt'); ok(/હાજરી લીધી ✓ 2\/4/.test(td1) && !/Take attendance|હાજરી લો/.test(td1), 'Today after saving: "હાજરી લીધી ✓ 2/4" replaces the button: ' + td1.replace(/\s+/g, ' '));
+  const td1 = await p.textContent('#tdatt'); ok(/✓ 2\/4 હાજર/.test(td1) && !/Take attendance|હાજરી લો/.test(td1), 'Today after saving: "✓ 2/4 હાજર" replaces the button: ' + td1.replace(/\s+/g, ' '));
   ok(/ડૉ\. પ્રિયા પટેલ/.test(await p.textContent('.tdhello')) && /20\d\d/.test(await p.textContent('#tdate')) && /[઀-૿]/.test(await p.textContent('#tdate')), 'Today greets the professor by name and shows the date in Gujarati and English');
 
   /* ---------- prev/next day, Sunday and future warnings, strip ---------- */
@@ -146,7 +146,7 @@ const SHOTS = path.join(__dirname, 'shots'); fs.mkdirSync(SHOTS, { recursive: tr
   t = await save(); ok(/Saved|સાચવ્યું/.test(t), 'marks saved');
 
   /* Today: marks pending */
-  await tab('today'); const mk0 = await p.textContent('#tdmk'); ok(/1 ગુણ બાકી/.test(mk0) && !/marks pending/.test(mk0), 'Today lists the exam with "1 ગુણ બાકી" (one language)');
+  await tab('today'); const mk0 = await p.textContent('#tdmk'); ok(/1 બાકી/.test(mk0) && !/marks pending/.test(mk0), 'Today lists the exam with "1 ગુણ બાકી" (one language)');
   await p.click('[data-act=todayExam]'); await p.waitForSelector('#examsel'); ok(await p.getAttribute('[data-act=edTab][data-v=marks]', 'aria-selected') === 'true' && /પ્રથમ|Unit test/.test(await p.textContent('#examsel option:checked')), 'tapping it opens that exam in Marks');
 
   /* ---------- alerts + trainee detail ---------- */

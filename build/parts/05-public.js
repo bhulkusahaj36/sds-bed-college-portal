@@ -50,6 +50,7 @@ FORMS.elig = (f, d) => {
   if (d.eq === 'oth') { r.innerHTML = `<div class="card warn mb0">${L('આ લાયકાત સામાન્ય નિયમોમાં નથી — પ્રવેશ સમિતિ/સત્તાવાર સાઇટ સાથે ખાતરી કરો.', 'This qualification is not in the general rules — confirm with the admission authority / official site.')}</div>`; return; }
   const need = (d.eq === 'be' ? 55 : 50) - (d.ec === 'scst' ? 5 : 0); const ok = p >= need;
   r.innerHTML = `<div class="card ${ok ? 'ok' : 'bad'} mb0"><b>${ok ? L('પ્રાથમિક રીતે પાત્ર', 'Likely eligible') : L('પાત્રતા ઓછી', 'Below the minimum')}</b> — ${L('જરૂરી ઓછામાં ઓછા', 'minimum required')} ${need}% · ${L('તમારા', 'yours')} ${p}%</div>`;
+  r.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
 };
 const AVATAR = '<svg viewBox="0 0 60 60" width="56" height="56" aria-hidden="true"><circle cx="30" cy="30" r="29" fill="#e8f1f1" stroke="#e58e26"/><circle cx="30" cy="23" r="9" fill="#0e5a62"/><path d="M12 52q18-26 36 0z" fill="#0e5a62"/></svg>';
 V.faculty = () => h1(L('અધ્યાપકો', 'Faculty')) + (C.faculty.length ? `<div class="g2">${C.faculty.map(f => `<div class="card"><div class="fac">${AVATAR}<div><h3 style="margin:0">${tx(f.name)}</h3>${T(f.role).trim() ? `<p class="small muted mb0">${tx(f.role)}</p>` : ''}</div></div><div class="mt">${[[L('લાયકાત', 'Qualification'), f.qual], [L('વિષયો', 'Subjects'), f.subjects], [L('અનુભવ', 'Experience'), f.exp]].filter(r => T(r[1]).trim()).map(r => `<p class="small mb0"><b>${r[0]}:</b> <span class="pre">${tx(r[1])}</span></p>`).join('')}${pre(f.bio)}</div></div>`).join('')}</div>` : SOON());

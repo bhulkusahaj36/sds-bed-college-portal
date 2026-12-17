@@ -1,5 +1,8 @@
 # Changelog (what changed for users)
 
+## 2026-12-17 (faster daily work)
+- Marks entry jumps to the next trainee once a number cannot get longer; attendance shows two columns on laptops; the Save bar is one line shorter; Today cards use shorter text; the eligibility result scrolls into view.
+
 ## 2026-12-15 (one language) / ભાષા
 - ગુજરાતી: હવે દરેક સ્ક્રીન એક જ ભાષામાં દેખાય છે — “ગુજ / EN” બટન સાઇટ, લૉગિન અને સ્ટાફ સ્ક્રીન (એડમિન અને પ્રાધ્યાપક, ડાયલોગ, છાપવાની શીટ, CSV, WhatsApp લખાણ સહિત) બધે કામ કરે છે; બદલતાં ટૅબ, લખેલી માહિતી અને ખુલ્લું કાર્ડ જળવાય છે અને પસંદગી યાદ રહે છે. માહિતીના ખાનાં (દા.ત. સૂચનાનું શીર્ષક) “ગુજરાતીમાં” અને “અંગ્રેજીમાં” એમ બે ખાનાં જ રહે છે.
 - English: Every screen now shows one language only. The "ગુજ / EN" button works on the public site, the login screen and all staff screens (admin and professor, including dialogs, print sheets, CSV files and WhatsApp text); switching keeps your tab, typed data and open card, and the choice is remembered. Content fields (for example a notice title) keep two boxes, labelled "In Gujarati" and "In English".

@@ -373,6 +373,7 @@ function numInput(el) {
     else { if (e) e.textContent = L('1 થી 1000 વચ્ચે લખો', 'Enter 1 to 1000'); el.setAttribute('aria-invalid', 'true'); }
     return;
   }
+  clearTimeout(ED.advT); /* a typed "." (12.5) cancels a pending auto-advance */
   const sid = el.dataset.s, key = ex.id + ':' + sid, raw = el.value.trim();
   if (raw === '') { delete ex.marks[sid]; delete ED.bad[key]; }
   else { const n = parseNum(raw); if (Number.isNaN(n)) { ED.bad[key] = raw; delete ex.marks[sid]; } else { delete ED.bad[key]; ex.marks[sid] = n; } }
@@ -380,6 +381,8 @@ function numInput(el) {
   if (row) row.classList.toggle('bad', !!err); if (err) el.setAttribute('aria-invalid', 'true'); else el.removeAttribute('aria-invalid'); if (me) me.textContent = err;
   const pc = row && row.querySelector('[data-pc]'); if (pc) pc.textContent = mkPct(ex, sid);
   const st = $('#mkstats'); if (st) st.outerHTML = mkStatsHtml(ex, mkBase(ex)); edMark();
+  /* auto-advance (after 450 ms so 12.5 still works): whole number that cannot grow within max (typing 3 when max is 20) moves to the next empty row */
+  if (!err && raw !== '' && /^\d+$/.test(toAscii(raw)) && el.selectionStart === el.value.length && +toAscii(raw) * 10 > ex.max) { const all = [...document.querySelectorAll('.mrow .mv')], nx = all[all.indexOf(el) + 1]; if (nx) ED.advT = setTimeout(() => { if (document.activeElement !== el) return; ED.adv = Date.now(); nx.focus({ preventScroll: true }); nx.scrollIntoView({ block: 'nearest' }); }, 450); }
 }
 /* what must be fixed before the private document can be saved */
 function privValidate() {
