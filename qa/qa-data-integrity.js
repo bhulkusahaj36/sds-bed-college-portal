@@ -24,16 +24,18 @@ ED.orig=canon(ED.data); ED.profOrig=canon(ED.profile); ED.privOrig=canon(ED.priv
 let C, CONTENT_AT, req, resolve, messages=[];
 const tabArea=t=>t, L=(g,e)=>e, $=()=>null, J={}, edValidate=()=>null, privValidate=()=>null,
   route=()=>({path:'editor'}), toast=s=>messages.push(s), OFFMSG=()=> 'offline',
+  closeDlg=()=>{}, uiDef=()=>({}), confirmDlg=()=>{throw new Error('unexpected unsaved confirmation');},
   savedToast=()=>messages.push('Saved'), loadContent=()=>{}, mergeC=(d,o)=>o,
   DEFAULTS=()=>({}), render=()=>{}, edMark=()=>{}, normalize=x=>x, normPriv=x=>x,
   fillItem=(t,x)=>x, PROFT=()=>({}), esc=x=>String(x), fmtDT=x=>String(x);
 const dirtyOf=()=>({pub:canon(ED.data)!==ED.orig,prof:canon(ED.profile)!==ED.profOrig,priv:canon(ED.priv)!==ED.privOrig});
-const apiFetch=(url,opt)=>{req=JSON.parse(opt.body);return new Promise(r=>{resolve=r});};
+let apiFetch=(url,opt)=>{req=JSON.parse(opt.body);return new Promise(r=>{resolve=r});};
 const ls=new Map(), lsSet=(k,v)=>(ls.set(k,v),true), lsGet=k=>ls.get(k), lsDel=k=>ls.delete(k);
 const reply=at=>resolve({ok:true,json:async()=>({at})});
 `, ctx);
 vm.runInContext(extract('08-prof.js', 'const DRKEY =', '/* a gentle reminder'), ctx);
 vm.runInContext(extract('06-editor.js', 'ACT.edSave = async () => {', '/* conflict:'), ctx);
+vm.runInContext(extract('06-editor.js', 'ACT.edLogout = () => {', '/* leaving #/editor'), ctx);
 
 (async () => {
   await vm.runInContext(`(async()=>{
@@ -80,5 +82,35 @@ vm.runInContext(extract('06-editor.js', 'ACT.edSave = async () => {', '/* confli
     const save5=ACT.edSave(); ED.ui={}; ED.stage='login'; ED.priv=null;
     reply(23); assert.equal(await save5,false); assert.equal(ED.priv,null); assert.equal(ED.privAt,21);
     console.log('PASS: a delayed response after logout cannot update a replacement editor session');
+
+    // A new authenticated account on a shared device cannot be offered another
+    // account's private draft through the normal recovery UI.
+    const previousDraftKey=DRKEY('priv');
+    assert.equal(ls.has(previousDraftKey),true);
+    ED.uid=ED.user='qa-other'; ED.stage='edit'; ED.role='admin'; ED.draftOffer={}; ED.priv={students:[{name:'Other server record'}]};
+    ED.privOrig=canon(ED.priv); ED.privAt=30;
+    draftCheck(); assert.equal(ED.draftOffer.priv,undefined);
+    assert.notEqual(DRKEY('priv'),previousDraftKey);
+    assert.equal(ls.has(previousDraftKey),true);
+    console.log('PASS: draft recovery is scoped to the authenticated account');
+
+    // Run the real sign-out action with a rejected network request to ensure
+    // local private state and this account's drafts are cleared immediately.
+    ED.data={value:'Synthetic public draft'}; ED.profile={name:{en:'Synthetic profile'}};
+    for (const area of ['pub','prof','priv']) draftWrite(area,true);
+    const currentDraftKeys=['pub','prof','priv'].map(DRKEY);
+    currentDraftKeys.forEach(k=>assert.equal(ls.has(k),true));
+    ED.dirty=false;
+    let logoutPath;
+    apiFetch=async path=>{logoutPath=path;throw new Error('offline');};
+    ACT.edLogout();
+    assert.equal(logoutPath,'/api/logout');
+    currentDraftKeys.forEach(k=>assert.equal(ls.has(k),false));
+    assert.equal(ED.stage,'login'); assert.equal(ED.uid,null); assert.equal(ED.user,null);
+    assert.equal(ED.data,null); assert.equal(ED.profile,null); assert.equal(ED.priv,null);
+    assert.equal(ED.privOrig,''); assert.deepEqual(Object.keys(ED.draftOffer),[]);
+    await Promise.resolve();
+    assert.equal(ED.stage,'login');
+    console.log('PASS: offline sign-out immediately clears this account’s drafts and in-memory private data');
   })()`, ctx);
 })().catch(err => { console.error(err); process.exitCode = 1; });

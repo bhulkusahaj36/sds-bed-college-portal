@@ -27,11 +27,15 @@ jobs:
         run: npm run test:navigation
         env:
           SDS_QA_SCREENSHOTS: ${{ runner.temp }}/sds-qa-screenshots
-      - name: Upload synthetic home previews
+      - name: Verify synthetic staff editor status and privacy
+        run: node qa/qa-editor-ux.js
+      - name: Verify mocked low-data and cache behaviour
+        run: node qa/qa-performance-browser.js
+      - name: Upload synthetic portal previews
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: synthetic-home-previews
+          name: synthetic-portal-previews
           path: ${{ runner.temp }}/sds-qa-screenshots/*.png
           if-no-files-found: ignore
           retention-days: 7

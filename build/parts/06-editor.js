@@ -15,6 +15,13 @@ const TODAYTAB = ['today', 'આજે', 'Today'];
 /* professor: Today first, then the daily jobs; admin keeps the site tabs plus the staff tabs */
 const tabsFor = r => r === 'admin' ? PUBTABS.concat(STAFFTABS) : [TODAYTAB, STAFFTABS[1], STAFFTABS[2], STAFFTABS[0], METAB];
 const tabArea = t => t === 'today' || STAFFTABS.some(x => x[0] === t) ? 'priv' : t === 'me' ? 'prof' : 'pub';
+/* Save acts on a whole data area, not just the currently visible tab. */
+const saveScope = a => a === 'pub' ? L('સાઇટની માહિતી સાચવો', 'Save site content') : a === 'prof' ? L('પ્રોફાઇલ સાચવો', 'Save profile') : L('સ્ટાફ માહિતી સાચવો', 'Save staff data');
+const saveStatus = (d, a) => {
+  const other = Object.keys(d).some(k => k !== a && d[k]);
+  if (d[a]) return other ? L('બંને વિભાગમાં ફેરફારો સાચવ્યા નથી', 'Unsaved changes in both areas') : L('ફેરફારો સાચવ્યા નથી', 'Unsaved changes');
+  return other ? L('બીજા વિભાગમાં ફેરફારો બાકી', 'Unsaved elsewhere') : L('બધું સાચવેલું છે', 'All saved');
+};
 const NEWITEM = {
   faculty: () => ({ owner: '', name: LS0(), role: LS0(), qual: LS0(), subjects: LS0(), exp: LS0(), bio: LS0() }),
   notices: () => ({ date: '', title: LS0(), body: LS0(), link: '', pinned: false }),
@@ -45,10 +52,17 @@ function dirtyOf() { return { pub: ED.role === 'admin' && !!ED.data && canon(ED.
 function edMark() {
   const d = dirtyOf(); ED.dirtyA = d; ED.dirty = d.pub || d.prof || d.priv; const now = Date.now();
   for (const a of ['pub', 'prof', 'priv']) { if (d[a]) { if (!ED.dirtySince[a]) ED.dirtySince[a] = now; } else delete ED.dirtySince[a]; }
-  $$('.tabs button').forEach(b => { b.dataset.dirty = String(!!d[tabArea(b.dataset.v)]); });
+  $$('.tabs button').forEach(b => {
+    const dirty = !!d[tabArea(b.dataset.v)]; b.dataset.dirty = String(dirty);
+    const label = dirty ? `${b.textContent} — ${L('ફેરફારો સાચવ્યા નથી', 'Unsaved changes')}` : b.textContent;
+    if (b.getAttribute('aria-label') !== label) b.setAttribute('aria-label', label);
+  });
   /* only touch the DOM when the text changed: replacing the node under a finger between touch-down and touch-up (the blur "change" event of a field you just typed in) would swallow the Save tap */
-  const s = $('#edstate'), h = d[tabArea(ED.tab)] ? `<i class="dot" aria-hidden="true"></i><span class="dirty">${L('ફેરફારો સાચવ્યા નથી', 'Unsaved changes')}</span>` : `<i class="dot ok" aria-hidden="true"></i><span class="saved">${L('બધું સાચવેલું છે', 'All saved')}</span>`;
+  const status = saveStatus(d, tabArea(ED.tab));
+  const s = $('#edstate'), h = ED.dirty ? `<i class="dot" aria-hidden="true"></i><span class="dirty">${status}</span>` : `<i class="dot ok" aria-hidden="true"></i><span class="saved">${status}</span>`;
   if (s && s.dataset.h !== h) { s.innerHTML = h; s.dataset.h = h; }
+  const announce = $('#edannounce'), message = `${saveScope(tabArea(ED.tab))}: ${status}`;
+  if (announce && announce.textContent !== message) announce.textContent = message;
   const l = $('#edlast'), lt = lastSavedTxt(); if (l && l.textContent !== lt) l.textContent = lt;
   if (typeof remindUpdate === 'function') remindUpdate();
 }
@@ -138,7 +152,7 @@ V.editor = () => {
   ${barHtml()}</div>`;
 };
 /* the fixed bottom bar: Save (+ state + last saved time), the 2-minute reminder, and the ⋯ sheet button */
-const barHtml = () => `<div class="edbar" id="edbar"><div class="remind" id="remind" hidden></div><button type="button" class="btn pri save" data-act="edSave" id="edsave">${icon('save')}<span class="sl"><span>${L('સાચવો', 'Save')}</span><span class="st1"><span id="edstate"></span><span id="edlast" class="last">${esc(lastSavedTxt())}</span></span></span></button><button type="button" class="btn more" data-act="edMore" aria-haspopup="dialog" aria-label="${L('વધુ', 'More')}">⋯</button></div>`;
+const barHtml = () => `<div class="edbar" id="edbar"><div class="remind" id="remind" hidden></div><span class="sr" id="edannounce" role="status" aria-atomic="true"></span><button type="button" class="btn pri save" data-act="edSave" id="edsave" aria-label="${saveScope(tabArea(ED.tab))}" aria-describedby="edstate edlast"${ED.busy ? ' disabled' : ''}>${icon('save')}<span class="sl"><span>${saveScope(tabArea(ED.tab))}</span><span class="st1"><span id="edstate"></span><span id="edlast" class="last">${esc(lastSavedTxt())}</span></span></span></button><button type="button" class="btn more" data-act="edMore" aria-haspopup="dialog" aria-label="${L('વધુ', 'More')}">⋯</button></div>`;
 const offBar = () => `<div class="offbar" id="offbar" role="status" ${navigator.onLine === false ? '' : 'hidden'}>${L('ઇન્ટરનેટ નથી — ડ્રાફ્ટ ફોનમાં સાચવ્યો', 'No internet — draft kept on this phone')}</div>`;
 const lastSavedTxt = () => { const at = ED.saved[tabArea(ED.tab)]; if (!at) return ''; const t = new Date(at).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }); return `${L('છેલ્લે સાચવ્યું', 'Last saved')}: ${t}`; };
 /* after each render: start the session check, restore focus, refresh the status text */
@@ -325,24 +339,34 @@ ACT.edMore = () => dlgRe(() => openDlg(L('વધુ', 'More'), `<p class="small 
   `<button type="button" class="btn ghost" data-act="closeDlg">${L('બંધ કરો', 'Close')}</button>`, { sheet: true }));
 /* history is per area: admin on a public tab sees the site history; everything else sees the staff-data history */
 const histArea = () => ED.role === 'admin' && tabArea(ED.tab) === 'pub' ? 'pub' : 'priv';
+// Ignore late history/restore responses after local logout, a new login or a
+// visit to a public page, including responses whose JSON parsing finishes late.
+const activeHistorySession = session => ED.ui === session && ED.stage === 'edit' && !ED.expired && route().path === 'editor';
 ACT.edHist = async () => {
   const area = histArea(), nm = area === 'pub' ? L('સાઇટની માહિતી', 'Site content') : L('સ્ટાફ ડેટા (તાલીમાર્થી, હાજરી, ગુણ)', 'Staff data (trainees, attendance, marks)');
+  const session = ED.ui;
+  if (!activeHistorySession(session)) return;
   try {
     const r = await apiFetch((area === 'pub' ? '/api/content' : '/api/private') + '?history=1', { cache: 'no-store' });
+    if (!activeHistorySession(session)) return;
     if (r.status === 401) { expire(); toast(L('સત્ર પૂરું થયું, ફરી લૉગિન કરો', 'Session expired, log in again'), 'bad'); return; }
     if (!r.ok) throw new Error(r.status); const v = (await r.json()).versions || [];
+    if (!activeHistorySession(session)) return;
     openDlg(L('ઇતિહાસ', 'History'), `<p class="small"><b>${nm}</b></p>` + (v.length ? `<p class="small muted">${L('જૂનું સંસ્કરણ ફોર્મમાં લોડ થશે; પછી “સાચવો” દબાવો.', 'An old version is loaded into the form; then press Save.')}</p><ul class="hist">${v.map((x, i) => `<li><span>${esc(fmtDT(x.at))}${i === 0 ? ` <span class="chip ok">${L('વર્તમાન', 'Current')}</span>` : ''}</span><button type="button" class="btn sm" data-act="edRestore" data-area="${area}" data-at="${esc(x.at)}">${L('પાછું લાવો', 'Restore')}</button></li>`).join('')}</ul>` : `<p>${L('હજી કોઈ સંસ્કરણ સાચવ્યું નથી.', 'No saved versions yet.')}</p>`), `<button class="btn ghost" data-act="closeDlg">${L('બંધ કરો', 'Close')}</button>`);
-  } catch (e) { toast(L('ઇતિહાસ લોડ ન થયો', 'Could not load history'), 'bad'); }
+  } catch (e) { if (activeHistorySession(session)) toast(L('ઇતિહાસ લોડ ન થયો', 'Could not load history'), 'bad'); }
 };
 ACT.edRestore = async el => {
-  const area = el.dataset.area === 'pub' ? 'pub' : 'priv';
+  const area = el.dataset.area === 'pub' ? 'pub' : 'priv', session = ED.ui;
+  if (!activeHistorySession(session)) return;
   try {
     const r = await apiFetch((area === 'pub' ? '/api/content' : '/api/private') + '?restore=' + encodeURIComponent(el.dataset.at), { cache: 'no-store' });
+    if (!activeHistorySession(session)) return;
     if (r.status === 401) { closeDlg(); expire(); return; }
     if (!r.ok) throw new Error(r.status); const j = await r.json();
+    if (!activeHistorySession(session)) return;
     if (area === 'pub') ED.data = normalize(j.content); else { ED.priv = normPriv(j.content); ED.bad = {}; }
     closeDlg(); edMark(); render(); toast(L('ફોર્મમાં લોડ થયું — લાગુ કરવા “સાચવો” દબાવો', 'Loaded into the form — press Save to apply'), 'ok');
-  } catch (e) { toast(L('સંસ્કરણ લોડ ન થયું', 'Could not load that version'), 'bad'); }
+  } catch (e) { if (activeHistorySession(session)) toast(L('સંસ્કરણ લોડ ન થયું', 'Could not load that version'), 'bad'); }
 };
 ACT.edLogout = () => {
   closeDlg();
