@@ -21,13 +21,52 @@ const contactRows = () => {
   return rows.join('');
 };
 const OFF_LINK = () => `<a href="${OFFICIAL}" target="_blank" rel="noopener noreferrer">${L('સત્તાવાર વેબસાઇટ', 'Official website')}</a>`;
-V[''] = () => `<section class="hero"><div><span class="chip" style="background:#ffffff26;color:#fff">${L('પરીક્ષણ આવૃત્તિ', 'Testing version')}</span><h1 class="mt">${L('શ્રી એસ. ડી. શેઠિયા બી.એડ. કૉલેજ', 'Shree S. D. Shethia College of Education')}</h1><p class="lead">${L('“ભાવિ શિક્ષકોને સશક્ત બનાવવા” — કચ્છના મુન્દ્રામાં ૧૯૭૦થી શિક્ષક-તાલીમ.', '“Empower Prospective Teachers” — teacher education in Mundra, Kachchh since 1970.')}</p>
-<p class="small">${L('અનુદાનિત (ગ્રાન્ટ-ઇન-એઇડ) બી.એડ. કૉલેજ · બે વર્ષ (૪ સેમેસ્ટર) · સંલગ્ન: KSKV કચ્છ યુનિવર્સિટી, ભુજ', 'Grant-in-aid B.Ed college · two years (4 semesters) · Affiliated to KSKV Kachchh University, Bhuj')}</p>
-<div class="row"><a class="btn saf" href="#/admission">${L('પ્રવેશ માહિતી', 'Admission info')}</a><a class="btn ghost" href="#/contact">${L('સંપર્ક', 'Contact')}</a>${callBtn().replace('btn call', 'btn ghost')}</div></div><div class="art">${heroArt()}</div></section>
-<div class="g4">${kpi('1970', L('સ્થાપના', 'Established'))}${kpi('2 ' + L('વર્ષ', 'yrs'), L('B.Ed · ૪ સેમેસ્ટર', 'B.Ed · 4 semesters'))}${kpi(esc(C.programme.intake), L('પ્રવેશ ક્ષમતા', 'Intake seats'))}${kpi(L('ગ્રાન્ટ-ઇન-એઇડ', 'Grant-in-aid'), L('અનુદાનિત કૉલેજ', 'Government-aided college'))}</div>
-${card(L('તાજી સૂચનાઓ', 'Latest notices'), (sortedNotices().slice(0, 3).map(n => `<div class="mb0" style="margin-bottom:12px"><b>${n.pinned ? icon('bell') + ' ' : ''}${newChip(n)}${tx(n.title)}</b>${fmtDate(n.date) ? `<br><span class="small muted">${esc(fmtDate(n.date))}</span>` : ''}${pre(n.body).replace('<p ', '<p style="margin:.2em 0 0" ')}${safeUrl(n.link) ? `<div>${link(n.link, L('વધુ માહિતી', 'More information'))}</div>` : ''}</div>`).join('') || SOON()) + `<p class="mb0 mt"><a href="#/notices">${L('બધી સૂચનાઓ', 'All notices')}</a></p>`)}
-${T(C.about.intro).trim() ? card(L('કૉલેજ વિશે', 'About the college'), pre(C.about.intro) + `<a href="#/about">${L('વધુ વાંચો', 'Read more')}</a>`) : ''}
-<div class="card tint"><b>${L('સંપર્ક', 'Contact')}:</b> ${contactRows() ? `<div class="mt">${contactBtns()}${contactRows()}</div>` : `${L('વિગતો ટૂંક સમયમાં ઉમેરાશે; સત્તાવાર વેબસાઇટ જુઓ', 'details will be added soon; see the official website')} — ${OFF_LINK()}`}</div>`;
+/* The home page is a visitor-first overview. Its articles come only from the
+   existing public content model; the illustrations remain explicitly symbolic. */
+const homeDate = value => {
+  const label = fmtDate(value); if (!label) return '';
+  const valid = /^\d{4}-\d{2}-\d{2}$/.test(value || '') && !Number.isNaN(Date.parse(value));
+  return valid ? `<time class="home-entry-date small muted" datetime="${esc(value)}">${esc(label)}</time>` : `<span class="home-entry-date small muted">${esc(label)}</span>`;
+};
+const homeNotice = n => `<article class="home-notice"><header class="home-entry-heading"><h3>${tx(n.title) || L('સૂચના', 'Notice')}</h3>${n.pinned ? `<span class="chip warn notice-pin">${icon('bell')} ${L('મહત્વની', 'Pinned')}</span>` : ''}${newChip(n)}</header>${homeDate(n.date)}${pre(n.body)}${safeUrl(n.link) ? `<p class="mb0">${link(n.link, L('વધુ માહિતી', 'More information'))}</p>` : ''}</article>`;
+const homeEvent = e => `<article class="home-event">${homeDate(e.date)}<h3>${tx(e.title) || L('કાર્યક્રમ', 'Event')}</h3></article>`;
+const homeMore = (route, label) => `<a class="home-more" href="#/${route}">${label}<span aria-hidden="true">→</span></a>`;
+const homeLink = (route, ic, title, detail) => `<a class="home-link" href="#/${route}"><span class="home-link-icon">${icon(ic)}</span><span class="home-link-copy"><strong>${title}</strong><span>${detail}</span></span><span class="home-link-arrow" aria-hidden="true">→</span></a>`;
+V[''] = () => `<div class="home-page">
+  <section class="hero home-hero" aria-labelledby="home-title">
+    <div class="home-hero-copy"><span class="chip home-testing">${L('પરીક્ષણ આવૃત્તિ', 'Testing version')}</span>
+      <h1 class="mt" id="home-title">${L('શ્રી એસ. ડી. શેઠિયા બી.એડ. કૉલેજ', 'Shree S. D. Shethia College of Education')}</h1>
+      <p class="lead">${L('“ભાવિ શિક્ષકોને સશક્ત બનાવવા” — કચ્છના મુન્દ્રામાં ૧૯૭૦થી શિક્ષક-તાલીમ.', '“Empower Prospective Teachers” — teacher education in Mundra, Kachchh since 1970.')}</p>
+      <p class="small home-hero-facts">${L('અનુદાનિત (ગ્રાન્ટ-ઇન-એઇડ) બી.એડ. કૉલેજ · બે વર્ષ (૪ સેમેસ્ટર) · સંલગ્ન: KSKV કચ્છ યુનિવર્સિટી, ભુજ', 'Grant-in-aid B.Ed college · two years (4 semesters) · Affiliated to KSKV Kachchh University, Bhuj')}</p>
+      <div class="row home-actions"><a class="btn saf" href="#/admission">${L('પ્રવેશ માહિતી', 'Admission info')} <span aria-hidden="true">→</span></a><a class="btn ghost" href="#/contact">${L('સંપર્ક', 'Contact')}</a>${callBtn().replace('btn call', 'btn ghost')}</div>
+    </div>
+    <div class="art home-art deco">${heroArt()}<p class="small home-art-caption mb0">${L('સાંકેતિક ચિત્ર — કૉલેજનો વાસ્તવિક ફોટો નથી', 'Illustration — not a campus photograph')}</p></div>
+  </section>
+  <div class="g4 home-stats" role="group" aria-label="${L('કૉલેજ એક નજરે', 'College at a glance')}">${kpi('1970', L('સ્થાપના', 'Established'))}${kpi('2 ' + L('વર્ષ', 'yrs'), L('B.Ed · ૪ સેમેસ્ટર', 'B.Ed · 4 semesters'))}${kpi(esc(C.programme.intake), L('પ્રવેશ ક્ષમતા', 'Intake seats'))}${kpi(L('ગ્રાન્ટ-ઇન-એઇડ', 'Grant-in-aid'), L('અનુદાનિત કૉલેજ', 'Government-aided college'))}</div>
+  <section class="home-explore" aria-labelledby="home-explore-title">
+    <h2 id="home-explore-title">${L('કૉલેજ વિશે જાણો', 'Explore the college')}</h2>
+    <div class="home-links">
+      ${homeLink('courses', 'book', L('બી.એડ. અભ્યાસક્રમ', 'B.Ed programme'), L('પદ્ધતિ વિષયો, ફી અને નોંધો', 'Method subjects, fees and notes'))}
+      ${homeLink('faculty', 'users', L('અધ્યાપકો', 'Faculty'), L('અધ્યાપકો અને તેમની લાયકાત', 'Faculty and their qualifications'))}
+      ${homeLink('facilities', 'home', L('સુવિધાઓ', 'Facilities'), L('ગ્રંથાલય, પ્રયોગશાળા અને હૉલ', 'Library, laboratory and hall'))}
+      ${homeLink('results', 'star', L('પરિણામ', 'Results'), L('વર્ષવાર પરિણામની વિગતો', 'Result details by year'))}
+    </div>
+  </section>
+  <div class="home-updates">
+    <section class="card home-notices" aria-labelledby="home-notices-title">
+      <div class="home-section-head"><h2 id="home-notices-title">${L('તાજી સૂચનાઓ', 'Latest notices')}</h2>${homeMore('notices', L('બધી સૂચનાઓ', 'All notices'))}</div>
+      <div class="home-notice-list">${sortedNotices().slice(0, 3).map(homeNotice).join('') || SOON()}</div>
+    </section>
+    <section class="card home-events" aria-labelledby="home-events-title">
+      <div class="home-section-head"><h2 id="home-events-title">${L('કાર્યક્રમો', 'Events')}</h2>${homeMore('events', L('બધા કાર્યક્રમો', 'All events'))}</div>
+      <div class="home-event-list">${sortedEvents().slice(0, 3).map(homeEvent).join('') || `<p class="empty mb0">${CONTENT_STATE === 'ok' ? L('હજી કોઈ કાર્યક્રમ જાહેર થયો નથી.', 'No events have been posted yet.') : L('માહિતી ઉપલબ્ધ થતાં અહીં કાર્યક્રમો દેખાશે.', 'Events will appear here when information is available.')}</p>`}</div>
+    </section>
+  </div>
+  ${T(C.about.intro).trim() ? `<section class="card home-about" aria-labelledby="home-about-title"><div class="home-section-head"><h2 id="home-about-title">${L('કૉલેજ વિશે', 'About the college')}</h2>${homeMore('about', L('વધુ વાંચો', 'Read more'))}</div>${pre(C.about.intro)}</section>` : ''}
+  <section class="card tint home-contact" aria-labelledby="home-contact-title"><div class="home-section-head"><h2 id="home-contact-title">${L('સંપર્ક', 'Contact')}</h2>${homeMore('contact', L('સંપર્ક વિગતો', 'Contact details'))}</div>
+    <div class="home-contact-content">${contactRows() ? `${contactRows()}${contactBtns()}` : `<p class="mb0">${L('વિગતો ટૂંક સમયમાં ઉમેરાશે; સત્તાવાર વેબસાઇટ જુઓ', 'details will be added soon; see the official website')} — ${OFF_LINK()}</p>`}</div>
+  </section>
+</div>`;
 V.about = () => h1(L('કૉલેજ પરિચય', 'About the college')) +
   (T(C.about.intro).trim() ? card(L('પરિચય', 'Introduction'), pre(C.about.intro)) : '') +
   card(L('આચાર્યનો સંદેશ', 'Message from the Principal'), T(C.about.principalMsg).trim() ? pre(C.about.principalMsg) : SOON()) +

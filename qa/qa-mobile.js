@@ -23,10 +23,13 @@ async function run(name, dev, srvShots) {
   ok(a.hs <= 0, 'home: no horizontal scroll'); ok(!a.smallInputs.length, 'home: inputs >= 16px ' + a.smallInputs); ok(!a.smallBtns.length, 'home: buttons >= 44px ' + a.smallBtns); ok(!a.smallLinks.length, 'home: nav/footer links >= 44px high ' + a.smallLinks);
   await shot('mobile-home');
   ok(await page.locator('link[rel=manifest]').count() === 1 && await page.locator('meta[name=theme-color]').count() === 1 && await page.locator('link[rel=apple-touch-icon]').count() === 1, 'manifest, theme-color and apple-touch-icon tags present');
-  const mr = await page.request.get(BASE + '/manifest.webmanifest'); const mj = await mr.json();
-  ok(mr.ok() && /manifest\+json/.test(mr.headers()['content-type']) && mj.name === 'SDS College' && mj.short_name === 'SDS' && mj.start_url === '/' && mj.display === 'standalone' && !!mj.theme_color, 'manifest served with the right type and fields');
-  for (const i of mj.icons) ok((await page.request.get(BASE + i.src)).headers()['content-type'] === 'image/png', 'icon ' + i.src + ' is a PNG');
-  ok((await page.request.get(BASE + '/apple-touch-icon.png')).ok(), 'apple-touch-icon.png served');
+  const manifestUrl = await page.locator('link[rel=manifest]').evaluate(el => el.href);
+  const mr = await page.request.get(manifestUrl); const mj = await mr.json();
+  const appRoot = new URL('./', manifestUrl).href;
+  ok(mr.ok() && /manifest\+json/.test(mr.headers()['content-type']) && mj.name === 'SDS College' && mj.short_name === 'SDS' && new URL(mj.start_url, manifestUrl).href === appRoot && new URL(mj.scope, manifestUrl).href === appRoot && mj.display === 'standalone' && !!mj.theme_color, 'manifest served with correct fields and app-relative scope');
+  for (const i of mj.icons) ok((await page.request.get(new URL(i.src, manifestUrl).href)).headers()['content-type'] === 'image/png', 'icon ' + i.src + ' is a PNG');
+  const touchIconUrl = await page.locator('link[rel=apple-touch-icon]').evaluate(el => el.href);
+  ok((await page.request.get(touchIconUrl)).ok(), 'apple-touch-icon.png served');
 
   /* login */
   await page.goto(BASE + '/#/editor'); await page.waitForSelector('#lid');
