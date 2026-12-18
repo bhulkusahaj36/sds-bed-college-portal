@@ -273,6 +273,151 @@ body.ed-on .unoff{padding:3px 12px;font-size:.8rem;line-height:1.3}
 html[data-saver=on] .hero::before{display:none}
 html[data-saver=on] .skel{animation:none;background:#ece6d8}
 @media(forced-colors:active){:focus-visible{outline-color:Highlight!important}.side a[aria-current=page],.seg button[aria-pressed=true]{border:2px solid Highlight}}
+
+/* ===== Phase 2: public website editorial design; editor layout remains independent ===== */
+body:not(.ed-on){--public-bg:#f7f4eb;--public-line:#dcded5;--public-cream:#fdfbf5;--public-dark:#103d3e;--public-gold:#e2a548;background:var(--public-bg)}
+html[data-ts=l]:has(body:not(.ed-on)){font-size:18px}
+html[data-ts=s]:has(body:not(.ed-on)){font-size:15px}
+body:not(.ed-on) #top{position:static}
+body:not(.ed-on) .unoff{background:#4d3511;color:#fff1d3;padding:8px max(14px,calc((100% - 1240px)/2));line-height:1.45}
+body:not(.ed-on) .unoff a{font-weight:600;text-underline-offset:3px}
+body:not(.ed-on) .hdr{background:var(--public-dark);gap:16px;padding:20px max(20px,calc((100% - 1240px)/2));align-items:center}
+body:not(.ed-on) .brand{gap:14px;flex:1 1 350px;min-width:0}
+body:not(.ed-on) .brand .mono{width:50px;height:50px}
+body:not(.ed-on) .brand .t{display:block;font-size:clamp(1.05rem,1.5vw,1.28rem);letter-spacing:-.015em;line-height:1.35}
+body:not(.ed-on) .brand .s{font-size:.82rem;letter-spacing:.02em;color:#dcebe4}
+body:not(.ed-on) .hctl{gap:9px;flex:0 1 auto;min-width:0}
+body:not(.ed-on) .hdr .seg{border-color:#ffffff66;border-radius:8px}
+body:not(.ed-on) .hdr .seg button{padding-inline:12px;min-height:40px}
+body:not(.ed-on) .hdr .off{border-color:#ffffff70;background:transparent}
+body:not(.ed-on) .ajrakh{height:8px;opacity:.9}
+body:not(.ed-on) .shell{display:block;width:100%;max-width:1320px;margin:auto}
+body:not(.ed-on) .side{display:flex;flex-direction:column;gap:0;position:static;min-height:0;overflow:visible;border:0;border-bottom:1px solid var(--public-line);background:#fff;padding:8px 22px;align-self:auto}
+body:not(.ed-on) .nav-list{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:4px;min-width:0;overflow:visible}
+body:not(.ed-on) .side a{min-height:44px;border-radius:6px;padding:8px 12px;font-size:.88rem;font-weight:600;gap:7px}
+body:not(.ed-on) .side a .ic{color:var(--teal);width:16px;height:16px}
+body:not(.ed-on) .side a[aria-current=page]{background:var(--public-dark);color:#fff;border-color:var(--public-dark)}
+body:not(.ed-on) .side a[aria-current=page] .ic{color:#ffdb99}
+body:not(.ed-on) .nav-toolbar{display:none}
+body:not(.ed-on) #main{max-width:1280px;margin:0 auto;min-width:0;padding:clamp(20px,3.2vw,46px) clamp(18px,3vw,36px) 48px}
+body:not(.ed-on) #main:focus-visible{outline:3px solid var(--teal);outline-offset:-3px}
+body:not(.ed-on) #main>h1{font-size:clamp(1.75rem,3.2vw,2.7rem);line-height:1.25;letter-spacing:-.02em;margin-bottom:12px}
+body:not(.ed-on) #main>h1+.rogan{margin-bottom:24px}
+html[lang=en] body:not(.ed-on) #main :is(h1,h2,h3){font-family:Georgia,var(--serif);letter-spacing:-.022em}
+html[lang=en] body:not(.ed-on) .brand .t{font-family:Georgia,var(--serif)}
+body:not(.ed-on) #main h2{font-size:clamp(1.25rem,2vw,1.58rem);line-height:1.35}
+body:not(.ed-on) #main .card{padding:clamp(16px,2.1vw,28px);border-radius:14px;border-color:var(--public-line);margin-bottom:18px}
+body:not(.ed-on) #main .g2>.card,body:not(.ed-on) #main .g3>.card{margin:0}
+body:not(.ed-on) #main .card.tint{background:#eaf1e9;border-color:#c8d9cd}
+body:not(.ed-on) #main .btn{min-height:44px;font-weight:650}
+body:not(.ed-on) #main .btn.saf{background:#f0bc63;border-color:#f0bc63;color:#21382d}
+body:not(.ed-on) #main .btn.saf:hover{background:#ffd27d}
+body:not(.ed-on) #main .tile{border-radius:14px;border-color:var(--public-line)}
+body:not(.ed-on) #main .tile p{padding:14px 16px;font-size:1rem}
+body:not(.ed-on) .home-page{display:grid;gap:clamp(24px,3vw,40px);min-width:0}
+body:not(.ed-on) .home-page>*,body:not(.ed-on) .home-hero>*{min-width:0}
+body:not(.ed-on) .home-hero{grid-template-columns:minmax(0,1fr);gap:clamp(22px,3vw,44px);align-items:center;padding:clamp(24px,4vw,58px);margin:0;border-radius:22px;background:linear-gradient(115deg,#103d3e,#0e5a57);border:1px solid #144a47;box-shadow:0 12px 36px #173e3710}
+body:not(.ed-on) .home-hero::before{background:radial-gradient(ellipse at 100% 0%,#e9b24f30,transparent 52%);opacity:.7}
+body:not(.ed-on) .home-hero h1{font-size:clamp(1.95rem,3.5vw,3.2rem);line-height:1.19;letter-spacing:-.025em;margin:16px 0 20px;overflow-wrap:break-word}
+body:not(.ed-on) .home-hero .lead{font-size:clamp(1.08rem,1.8vw,1.35rem);color:#e4f0e9;line-height:1.6;max-width:34ch}
+body:not(.ed-on) .home-testing{display:inline-flex;align-items:center;gap:7px;background:#f4d494;color:#3a321d;font-size:.76rem;padding:5px 12px;font-weight:750;letter-spacing:.025em}
+body:not(.ed-on) .home-testing::before{content:"";width:6px;height:6px;border-radius:50%;background:#67471d}
+body:not(.ed-on) .home-hero-facts{font-size:.94rem;line-height:1.6;margin:0 0 22px;color:#dae8df;max-width:58ch}
+body:not(.ed-on) .home-actions{gap:10px;align-items:stretch;margin:0}
+body:not(.ed-on) .home-actions .btn{border-radius:8px;padding:12px 18px;min-height:48px;justify-content:center}
+body:not(.ed-on) .home-actions .btn.ghost{background:transparent;border-color:#b5cbc3;color:#fff}
+body:not(.ed-on) .home-art{margin:0;background:#f4ead3;border-radius:16px;padding:10px;box-shadow:0 14px 36px #082b3030}
+body:not(.ed-on) .home-art svg{width:100%;height:auto;display:block;border-radius:10px;aspect-ratio:480/290}
+body:not(.ed-on) .home-art-caption{display:block;font-size:.75rem;text-align:center;line-height:1.45;color:#36504a;padding:10px 4px 2px}
+body:not(.ed-on) .home-stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0;background:#fff;border:1px solid var(--public-line);border-radius:14px;overflow:hidden}
+body:not(.ed-on) .home-stats .kpi{min-width:0;border:0;border-radius:0;padding:clamp(16px,2.1vw,28px);background:transparent}
+body:not(.ed-on) .home-stats .kpi:nth-child(odd){border-right:1px solid var(--public-line)}
+body:not(.ed-on) .home-stats .kpi:nth-child(-n+2){border-bottom:1px solid var(--public-line)}
+body:not(.ed-on) .home-stats .v{font-size:clamp(1.28rem,2.4vw,1.95rem);font-variant-numeric:tabular-nums;line-height:1.25;color:var(--public-dark);overflow-wrap:anywhere;margin-bottom:6px}
+body:not(.ed-on) .home-stats .l{font-size:.85rem;line-height:1.4;overflow-wrap:anywhere}
+body:not(.ed-on) .home-updates{display:grid;grid-template-columns:minmax(0,1fr);align-items:start;gap:20px}
+body:not(.ed-on) #main .home-updates .card,body:not(.ed-on) #main .home-about,body:not(.ed-on) #main .home-contact{margin:0}
+body:not(.ed-on) .home-section-head{display:flex;align-items:baseline;justify-content:space-between;flex-wrap:wrap;gap:8px;margin-bottom:16px}
+body:not(.ed-on) .home-section-head h2{margin:0}
+body:not(.ed-on) .home-more{font-size:.87rem;font-weight:650;color:var(--teal);text-underline-offset:4px;display:inline-flex;align-items:center;gap:7px;min-height:34px}
+body:not(.ed-on) .home-notice-list,body:not(.ed-on) .home-event-list{display:grid;gap:0}
+body:not(.ed-on) .home-notice,body:not(.ed-on) .home-event{padding:17px 0;border-top:1px solid var(--public-line);min-width:0}
+body:not(.ed-on) .home-notice:last-child,body:not(.ed-on) .home-event:last-child{padding-bottom:0}
+body:not(.ed-on) .home-entry-heading{display:flex;align-items:center;gap:8px;flex-wrap:wrap;color:var(--public-dark);font-size:1rem;line-height:1.45;overflow-wrap:anywhere}
+body:not(.ed-on) .home-entry-heading h3{margin:0;font-size:1rem;line-height:1.45;overflow-wrap:anywhere}
+body:not(.ed-on) .home-event h3{margin:5px 0 0;font-size:1rem;overflow-wrap:anywhere}
+body:not(.ed-on) .home-entry-date{font-size:.78rem;font-weight:600;letter-spacing:.02em;color:#56675e}
+body:not(.ed-on) .home-notice p,body:not(.ed-on) .home-event p{font-size:.94rem;margin:8px 0;overflow-wrap:anywhere}
+body:not(.ed-on) .home-page .empty{border-radius:10px;background:#fafaf6;text-align:left;padding:20px;min-height:90px}
+body:not(.ed-on) .home-explore>h2{margin-bottom:18px}
+body:not(.ed-on) .home-links{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+body:not(.ed-on) .home-link{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:start;gap:12px;position:relative;min-height:122px;background:#fff;border:1px solid var(--public-line);border-radius:14px;padding:18px;color:var(--public-dark);text-decoration:none;min-width:0}
+body:not(.ed-on) .home-link-icon{display:flex;align-items:center;justify-content:center;width:40px;height:40px;flex:none;border-radius:10px;background:#e9f1e9;color:var(--teal)}
+body:not(.ed-on) .home-link-icon .ic{width:20px;height:20px}
+body:not(.ed-on) .home-link-copy{display:grid;gap:4px;min-width:0;grid-column:1/-1;overflow-wrap:anywhere}
+body:not(.ed-on) .home-link-copy strong{font-size:1.05rem;font-weight:750;line-height:1.3}
+body:not(.ed-on) .home-link-copy span{font-size:.82rem;color:var(--muted);line-height:1.4}
+body:not(.ed-on) .home-link-arrow{grid-column:2;grid-row:1;align-self:center;margin-left:auto;color:var(--teal);font-size:1.05rem;line-height:1}
+body:not(.ed-on) .home-link:hover{background:#f0f6ee;border-color:#8eaf9a}
+body:not(.ed-on) .home-link:hover .home-link-copy strong{text-decoration:underline;text-underline-offset:4px}
+body:not(.ed-on) .home-contact-content{display:grid;gap:12px}
+body:not(.ed-on) .home-contact-content p:last-child{margin-bottom:0}
+body:not(.ed-on) .foot{background:var(--public-dark);padding:36px 24px;margin-top:0;line-height:1.65}
+body:not(.ed-on) .foot .in{gap:26px;max-width:1208px;align-items:start}
+body:not(.ed-on) .foot b{font-size:1.05rem;color:#fff}
+body:not(.ed-on) .foot .stafflink{font-size:.86rem;text-decoration:underline;text-underline-offset:4px}
+body:not(.ed-on) .foot .small{font-size:.84rem;max-width:54ch}
+@media(min-width:850px){
+  body:not(.ed-on) .home-hero{grid-template-columns:minmax(0,1.15fr) minmax(0,.85fr)}
+  html[data-saver=on] body:not(.ed-on) .home-hero{grid-template-columns:minmax(0,1fr)}
+  body:not(.ed-on) .home-updates{grid-template-columns:minmax(0,1.35fr) minmax(0,1fr)}
+  body:not(.ed-on) .home-stats{grid-template-columns:repeat(4,minmax(0,1fr))}
+  body:not(.ed-on) .home-stats .kpi:nth-child(n){border-right:1px solid var(--public-line);border-bottom:0}
+  body:not(.ed-on) .home-stats .kpi:last-child{border-right:0}
+  body:not(.ed-on) .home-links{grid-template-columns:repeat(4,minmax(0,1fr))}
+  body:not(.ed-on) .foot .in{grid-template-columns:1.3fr 1fr auto}
+}
+/* Use deliberate rows on desktop; never strand the last link by itself. */
+@media(min-width:900px){
+  body:not(.ed-on) .nav-list{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));align-items:stretch;gap:4px}
+  body:not(.ed-on) .side a{grid-column:span 2;min-width:0;justify-content:center;text-align:center;white-space:normal;line-height:1.35;padding:8px 10px}
+  body:not(.ed-on) .side a span{min-width:0;overflow-wrap:anywhere}
+  body:not(.ed-on) .side a:nth-child(7){grid-column:2/span 2}
+}
+@media(min-width:1320px){
+  html:not([data-ts=l]) body:not(.ed-on) .nav-list{grid-template-columns:repeat(11,minmax(0,auto));gap:3px}
+  html:not([data-ts=l]) body:not(.ed-on) .side a{grid-column:auto;padding:8px 7px;gap:5px;font-size:.85rem}
+  html:not([data-ts=l]) body:not(.ed-on) .side a:nth-child(7){grid-column:auto}
+}
+@media(max-width:899px){
+  body:not(.ed-on) .side{padding:6px 16px 8px}
+  body:not(.ed-on) .nav-toolbar{display:flex;align-items:center;justify-content:space-between;gap:8px;color:var(--public-dark);font-weight:650;font-size:.8rem}
+  body:not(.ed-on) .nav-toolbar button{display:inline-flex;justify-content:center;align-items:center;min-width:44px;min-height:44px;border:1px solid var(--public-line);background:#fff;color:var(--teal);border-radius:8px;cursor:pointer}
+  body:not(.ed-on) .nav-toolbar button[aria-disabled=true]{opacity:.45;cursor:default}
+  body:not(.ed-on) .nav-actions{display:flex;gap:6px}
+  body:not(.ed-on) .nav-scroll .ic{width:20px;height:20px}
+  body:not(.ed-on) .nav-list{justify-content:flex-start;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:thin;scroll-padding-inline:6px;overscroll-behavior-inline:contain;gap:4px;padding-bottom:4px}
+  body:not(.ed-on) .side a{flex:none;white-space:nowrap}
+}
+@media(max-width:600px){
+  body:not(.ed-on) .hdr{padding:12px 16px;gap:12px}
+  body:not(.ed-on) .brand{flex:1 1 100%;gap:10px}
+  body:not(.ed-on) .brand .mono{width:44px;height:44px}
+  body:not(.ed-on) .brand .t{font-size:1.05rem}
+  body:not(.ed-on) .hctl{width:100%;justify-content:flex-start;gap:8px}
+  body:not(.ed-on) .hdr .seg button{min-height:44px;padding:4px 10px;min-width:44px}
+  body:not(.ed-on) .home-hero{padding:24px 19px;border-radius:16px}
+  body:not(.ed-on) .home-hero h1{font-size:clamp(1.65rem,6vw,2.1rem);margin:14px 0}
+  body:not(.ed-on) .home-hero .lead{font-size:1.08rem}
+  body:not(.ed-on) .home-actions .btn{flex:1 1 auto;padding:10px 13px}
+  body:not(.ed-on) .home-art{padding:8px}
+  body:not(.ed-on) .home-more{min-height:44px}
+  body:not(.ed-on) .home-links{gap:10px}
+  body:not(.ed-on) .home-link{padding:14px;gap:8px}
+  body:not(.ed-on) .foot{padding:28px 18px}
+}
+@media(forced-colors:active){body:not(.ed-on) .home-link,body:not(.ed-on) .home-stats .kpi{border:1px solid ButtonText}}
+
 </style>
 </head>
 <body>
@@ -348,19 +493,54 @@ const TEXTSEG = () => seg([['s', L('અ', 'A'), L('નાના અક્ષર'
 function monogram(sz = 40) { return `<svg class="mono" width="${sz}" height="${sz}" viewBox="0 0 48 48" role="img" aria-label="${L('એસ.ડી.એસ. પ્રતીક', 'SDS monogram')}"><circle cx="24" cy="24" r="22" fill="#fff" stroke="#e58e26" stroke-width="2"/><circle cx="24" cy="24" r="18" fill="none" stroke="#0e5a62" stroke-width="1" stroke-dasharray="1.5 2.5"/><text x="24" y="29" text-anchor="middle" font-family="Georgia,serif" font-weight="700" font-size="14" fill="#0e5a62">SDS</text></svg>`; }
 function renderHeader() {
   if (route().path === 'editor') {
-    $('#unoff').innerHTML = `<b>${L('પરીક્ષણ આવૃત્તિ', 'Testing version')}</b>`;
+    $('#unoff').innerHTML = `<b>${L('પરીક્ષણ આવૃત્તિ — સત્તાવાર નથી', 'Testing version — not official')}</b> · <a href="${OFFICIAL}" target="_blank" rel="noopener noreferrer">${L('સત્તાવાર સાઇટ', 'Official site')}</a>`;
     $('#hdr').innerHTML = `<a class="brand" href="#/" aria-label="${L('સાઇટ પર જાઓ', 'Go to the site')}">${monogram(34)}<span><span class="t">${L('એસ.ડી.એસ. કૉલેજ', 'SDS College')}</span>${typeof ED !== 'undefined' && ED.stage === 'edit' && ED.role ? `<span class="s" id="rolechip">${esc(chipTxt())}</span>` : ''}</span></a><div class="hctl">${LANGSEG()}</div>`;
     return;
   }
   $('#unoff').innerHTML = `<b>${L('પરીક્ષણ આવૃત્તિ — આ કૉલેજની સત્તાવાર વેબસાઇટ હજી નથી; માહિતી અધૂરી હોઈ શકે', 'Testing version — not yet the college’s official website; information may be incomplete')}</b> · <a href="${OFFICIAL}" target="_blank" rel="noopener noreferrer">${L('સત્તાવાર વેબસાઇટ', 'Official website')}</a>`;
-  $('#hdr').innerHTML = `<a class="brand" href="#/">${monogram(42)}<span><span class="t">${L('શ્રી એસ. ડી. શેઠિયા બી.એડ. કૉલેજ', 'Shree S. D. Shethia College of Education')}</span><span class="s">${L('મુન્દ્રા · કચ્છ', 'Mundra · Kachchh')}</span></span></a>
-  <div class="hctl">${LANGSEG()}${TEXTSEG()}
+  $('#hdr').innerHTML = `<a class="brand public-brand" href="#/">${monogram(42)}<span class="brand-copy"><span class="t">${L('શ્રી એસ. ડી. શેઠિયા બી.એડ. કૉલેજ', 'Shree S. D. Shethia College of Education')}</span><span class="s brand-location">${L('મુન્દ્રા · કચ્છ', 'Mundra · Kachchh')}</span></span></a>
+  <div class="hctl public-controls">${LANGSEG()}${TEXTSEG()}
   <a class="btn sm off" href="${OFFICIAL}" target="_blank" rel="noopener noreferrer">${icon('ext')} ${L('સત્તાવાર વેબસાઇટ', 'Official website')}</a></div>`;
 }
+/* Desktop links wrap; on narrower screens the same links remain in a scrollable strip.
+   Scroll buttons supplement native touch, trackpad and keyboard scrolling. They never change routes. */
+const navChevron = dir => `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="${dir < 0 ? 'M15 18l-6-6 6-6' : 'M9 18l6-6-6-6'}"/></svg>`;
+const navButton = dir => `<button type="button" class="nav-scroll" data-act="navScroll" data-v="${dir}" aria-controls="nav-list" aria-label="${dir < 0 ? L('પહેલાનાં પાનાં જુઓ', 'Show preceding pages') : L('આગળનાં પાનાં જુઓ', 'Show more pages')}" aria-disabled="true">${navChevron(dir)}</button>`;
+function syncNavScroll(align = false) {
+  const nav = $('#side'), list = $('#nav-list'); if (!nav || !list) return;
+  const max = Math.max(0, list.scrollWidth - list.clientWidth);
+  if (align && max > 1 && list.clientWidth) {
+    const cur = $('[aria-current="page"]', list);
+    if (cur) {
+      const item = cur.getBoundingClientRect(), strip = list.getBoundingClientRect();
+      // Centre the selected item without altering the page's vertical scroll or moving focus.
+      list.scrollLeft = Math.max(0, Math.min(max, list.scrollLeft + item.left - strip.left + (item.width - list.clientWidth) / 2));
+    }
+  }
+  const canScroll = list.clientWidth > 0 && max > 1;
+  nav.dataset.scrollable = String(canScroll);
+  const prev = $('[data-act="navScroll"][data-v="-1"]', nav), next = $('[data-act="navScroll"][data-v="1"]', nav);
+  if (prev) prev.setAttribute('aria-disabled', String(!canScroll || list.scrollLeft <= 1));
+  if (next) next.setAttribute('aria-disabled', String(!canScroll || list.scrollLeft >= max - 1));
+}
+ACT.navScroll = el => {
+  const list = $('#nav-list'); if (!list || el.getAttribute('aria-disabled') === 'true') return;
+  const dir = el.dataset.v === '-1' ? -1 : 1;
+  list.scrollBy({ left: dir * Math.max(100, list.clientWidth * .8), behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' });
+};
 function renderNav(path) {
-  $('#side').setAttribute('aria-label', L('મેનુ', 'Menu'));
-  $('#side').innerHTML = NAV.map(([p, ic, g, e]) => `<a href="#/${p}" ${p === path ? 'aria-current="page"' : ''}>${icon(ic)} ${L(g, e)}</a>`).join('');
-  const cur = $('#side [aria-current]'); if (cur && innerWidth < 900) { $('#side').scrollLeft = Math.max(0, cur.offsetLeft - 40); }
+  const nav = $('#side'), refresh = nav.dataset.lang !== SES.lang || !$('#nav-list'), changed = refresh || nav.dataset.path !== path;
+  if (refresh) {
+    nav.setAttribute('aria-label', L('કૉલેજનાં પાનાં', 'College pages'));
+    nav.innerHTML = `<div class="nav-toolbar"><span class="nav-hint">${L('પાનાં જુઓ', 'Browse pages')}</span><div class="nav-actions">${navButton(-1)}${navButton(1)}</div></div><div id="nav-list" class="nav-list">${NAV.map(([p, ic, g, e]) => `<a href="#/${p}">${icon(ic)} <span>${L(g, e)}</span></a>`).join('')}</div>`;
+    $('#nav-list').addEventListener('scroll', () => syncNavScroll(), { passive: true });
+    nav.dataset.lang = SES.lang;
+  }
+  if (changed) {
+    $$('#nav-list a').forEach(a => { if (a.getAttribute('href') === '#/' + path) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
+    nav.dataset.path = path;
+  }
+  syncNavScroll(changed);
 }
 function renderFoot() {
   const a = T(C.contact.address);
@@ -413,6 +593,7 @@ ACT.ts = el => {
   SES.ts = /^[sml]$/.test(el.dataset.v) ? el.dataset.v : 'm'; saveSession();
   document.documentElement.dataset.ts = SES.ts;
   $$('[data-act=ts]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.v === SES.ts)));
+  syncNavScroll(true);
   // No page rebuild: the focused control, typed values and eligibility result remain intact.
 };
 function toast(msg, kind = '') {
@@ -450,6 +631,9 @@ function wireEvents() {
   document.addEventListener('input', bind); document.addEventListener('change', bind);
   $('#dlg').addEventListener('close', () => { const f = dlgOnClose; dlgOnClose = null; dlgReFn = null; if (f) f(); });
   $('#dlg').addEventListener('click', e => { if (e.target === $('#dlg')) closeDlg(); });
+  window.addEventListener('resize', () => syncNavScroll(true), { passive: true });
+  // Web fonts may change link widths after first paint; refresh the actual scroll boundaries.
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => syncNavScroll(true));
   window.addEventListener('hashchange', () => {
     if (typeof navGuard === 'function' && navGuard(lastHash, location.hash)) return;
     lastHash = location.hash; closeDlg(); render(); window.scrollTo({ top: 0, behavior: 'instant' });
@@ -562,13 +746,52 @@ const contactRows = () => {
   return rows.join('');
 };
 const OFF_LINK = () => `<a href="${OFFICIAL}" target="_blank" rel="noopener noreferrer">${L('સત્તાવાર વેબસાઇટ', 'Official website')}</a>`;
-V[''] = () => `<section class="hero"><div><span class="chip" style="background:#ffffff26;color:#fff">${L('પરીક્ષણ આવૃત્તિ', 'Testing version')}</span><h1 class="mt">${L('શ્રી એસ. ડી. શેઠિયા બી.એડ. કૉલેજ', 'Shree S. D. Shethia College of Education')}</h1><p class="lead">${L('“ભાવિ શિક્ષકોને સશક્ત બનાવવા” — કચ્છના મુન્દ્રામાં ૧૯૭૦થી શિક્ષક-તાલીમ.', '“Empower Prospective Teachers” — teacher education in Mundra, Kachchh since 1970.')}</p>
-<p class="small">${L('અનુદાનિત (ગ્રાન્ટ-ઇન-એઇડ) બી.એડ. કૉલેજ · બે વર્ષ (૪ સેમેસ્ટર) · સંલગ્ન: KSKV કચ્છ યુનિવર્સિટી, ભુજ', 'Grant-in-aid B.Ed college · two years (4 semesters) · Affiliated to KSKV Kachchh University, Bhuj')}</p>
-<div class="row"><a class="btn saf" href="#/admission">${L('પ્રવેશ માહિતી', 'Admission info')}</a><a class="btn ghost" href="#/contact">${L('સંપર્ક', 'Contact')}</a>${callBtn().replace('btn call', 'btn ghost')}</div></div><div class="art">${heroArt()}</div></section>
-<div class="g4">${kpi('1970', L('સ્થાપના', 'Established'))}${kpi('2 ' + L('વર્ષ', 'yrs'), L('B.Ed · ૪ સેમેસ્ટર', 'B.Ed · 4 semesters'))}${kpi(esc(C.programme.intake), L('પ્રવેશ ક્ષમતા', 'Intake seats'))}${kpi(L('ગ્રાન્ટ-ઇન-એઇડ', 'Grant-in-aid'), L('અનુદાનિત કૉલેજ', 'Government-aided college'))}</div>
-${card(L('તાજી સૂચનાઓ', 'Latest notices'), (sortedNotices().slice(0, 3).map(n => `<div class="mb0" style="margin-bottom:12px"><b>${n.pinned ? icon('bell') + ' ' : ''}${newChip(n)}${tx(n.title)}</b>${fmtDate(n.date) ? `<br><span class="small muted">${esc(fmtDate(n.date))}</span>` : ''}${pre(n.body).replace('<p ', '<p style="margin:.2em 0 0" ')}${safeUrl(n.link) ? `<div>${link(n.link, L('વધુ માહિતી', 'More information'))}</div>` : ''}</div>`).join('') || SOON()) + `<p class="mb0 mt"><a href="#/notices">${L('બધી સૂચનાઓ', 'All notices')}</a></p>`)}
-${T(C.about.intro).trim() ? card(L('કૉલેજ વિશે', 'About the college'), pre(C.about.intro) + `<a href="#/about">${L('વધુ વાંચો', 'Read more')}</a>`) : ''}
-<div class="card tint"><b>${L('સંપર્ક', 'Contact')}:</b> ${contactRows() ? `<div class="mt">${contactBtns()}${contactRows()}</div>` : `${L('વિગતો ટૂંક સમયમાં ઉમેરાશે; સત્તાવાર વેબસાઇટ જુઓ', 'details will be added soon; see the official website')} — ${OFF_LINK()}`}</div>`;
+/* The home page is a visitor-first overview. Its articles come only from the
+   existing public content model; the illustrations remain explicitly symbolic. */
+const homeDate = value => {
+  const label = fmtDate(value); if (!label) return '';
+  const valid = /^\d{4}-\d{2}-\d{2}$/.test(value || '') && !Number.isNaN(Date.parse(value));
+  return valid ? `<time class="home-entry-date small muted" datetime="${esc(value)}">${esc(label)}</time>` : `<span class="home-entry-date small muted">${esc(label)}</span>`;
+};
+const homeNotice = n => `<article class="home-notice"><header class="home-entry-heading"><h3>${tx(n.title) || L('સૂચના', 'Notice')}</h3>${n.pinned ? `<span class="chip warn notice-pin">${icon('bell')} ${L('મહત્વની', 'Pinned')}</span>` : ''}${newChip(n)}</header>${homeDate(n.date)}${pre(n.body)}${safeUrl(n.link) ? `<p class="mb0">${link(n.link, L('વધુ માહિતી', 'More information'))}</p>` : ''}</article>`;
+const homeEvent = e => `<article class="home-event">${homeDate(e.date)}<h3>${tx(e.title) || L('કાર્યક્રમ', 'Event')}</h3></article>`;
+const homeMore = (route, label) => `<a class="home-more" href="#/${route}">${label}<span aria-hidden="true">→</span></a>`;
+const homeLink = (route, ic, title, detail) => `<a class="home-link" href="#/${route}"><span class="home-link-icon">${icon(ic)}</span><span class="home-link-copy"><strong>${title}</strong><span>${detail}</span></span><span class="home-link-arrow" aria-hidden="true">→</span></a>`;
+V[''] = () => `<div class="home-page">
+  <section class="hero home-hero" aria-labelledby="home-title">
+    <div class="home-hero-copy"><span class="chip home-testing">${L('પરીક્ષણ આવૃત્તિ', 'Testing version')}</span>
+      <h1 class="mt" id="home-title">${L('શ્રી એસ. ડી. શેઠિયા બી.એડ. કૉલેજ', 'Shree S. D. Shethia College of Education')}</h1>
+      <p class="lead">${L('“ભાવિ શિક્ષકોને સશક્ત બનાવવા” — કચ્છના મુન્દ્રામાં ૧૯૭૦થી શિક્ષક-તાલીમ.', '“Empower Prospective Teachers” — teacher education in Mundra, Kachchh since 1970.')}</p>
+      <p class="small home-hero-facts">${L('અનુદાનિત (ગ્રાન્ટ-ઇન-એઇડ) બી.એડ. કૉલેજ · બે વર્ષ (૪ સેમેસ્ટર) · સંલગ્ન: KSKV કચ્છ યુનિવર્સિટી, ભુજ', 'Grant-in-aid B.Ed college · two years (4 semesters) · Affiliated to KSKV Kachchh University, Bhuj')}</p>
+      <div class="row home-actions"><a class="btn saf" href="#/admission">${L('પ્રવેશ માહિતી', 'Admission info')} <span aria-hidden="true">→</span></a><a class="btn ghost" href="#/contact">${L('સંપર્ક', 'Contact')}</a>${callBtn().replace('btn call', 'btn ghost')}</div>
+    </div>
+    <div class="art home-art deco">${heroArt()}<p class="small home-art-caption mb0">${L('સાંકેતિક ચિત્ર — કૉલેજનો વાસ્તવિક ફોટો નથી', 'Illustration — not a campus photograph')}</p></div>
+  </section>
+  <div class="g4 home-stats" role="group" aria-label="${L('કૉલેજ એક નજરે', 'College at a glance')}">${kpi('1970', L('સ્થાપના', 'Established'))}${kpi('2 ' + L('વર્ષ', 'yrs'), L('B.Ed · ૪ સેમેસ્ટર', 'B.Ed · 4 semesters'))}${kpi(esc(C.programme.intake), L('પ્રવેશ ક્ષમતા', 'Intake seats'))}${kpi(L('ગ્રાન્ટ-ઇન-એઇડ', 'Grant-in-aid'), L('અનુદાનિત કૉલેજ', 'Government-aided college'))}</div>
+  <section class="home-explore" aria-labelledby="home-explore-title">
+    <h2 id="home-explore-title">${L('કૉલેજ વિશે જાણો', 'Explore the college')}</h2>
+    <div class="home-links">
+      ${homeLink('courses', 'book', L('બી.એડ. અભ્યાસક્રમ', 'B.Ed programme'), L('પદ્ધતિ વિષયો, ફી અને નોંધો', 'Method subjects, fees and notes'))}
+      ${homeLink('faculty', 'users', L('અધ્યાપકો', 'Faculty'), L('અધ્યાપકો અને તેમની લાયકાત', 'Faculty and their qualifications'))}
+      ${homeLink('facilities', 'home', L('સુવિધાઓ', 'Facilities'), L('ગ્રંથાલય, પ્રયોગશાળા અને હૉલ', 'Library, laboratory and hall'))}
+      ${homeLink('results', 'star', L('પરિણામ', 'Results'), L('વર્ષવાર પરિણામની વિગતો', 'Result details by year'))}
+    </div>
+  </section>
+  <div class="home-updates">
+    <section class="card home-notices" aria-labelledby="home-notices-title">
+      <div class="home-section-head"><h2 id="home-notices-title">${L('તાજી સૂચનાઓ', 'Latest notices')}</h2>${homeMore('notices', L('બધી સૂચનાઓ', 'All notices'))}</div>
+      <div class="home-notice-list">${sortedNotices().slice(0, 3).map(homeNotice).join('') || SOON()}</div>
+    </section>
+    <section class="card home-events" aria-labelledby="home-events-title">
+      <div class="home-section-head"><h2 id="home-events-title">${L('કાર્યક્રમો', 'Events')}</h2>${homeMore('events', L('બધા કાર્યક્રમો', 'All events'))}</div>
+      <div class="home-event-list">${sortedEvents().slice(0, 3).map(homeEvent).join('') || `<p class="empty mb0">${CONTENT_STATE === 'ok' ? L('હજી કોઈ કાર્યક્રમ જાહેર થયો નથી.', 'No events have been posted yet.') : L('માહિતી ઉપલબ્ધ થતાં અહીં કાર્યક્રમો દેખાશે.', 'Events will appear here when information is available.')}</p>`}</div>
+    </section>
+  </div>
+  ${T(C.about.intro).trim() ? `<section class="card home-about" aria-labelledby="home-about-title"><div class="home-section-head"><h2 id="home-about-title">${L('કૉલેજ વિશે', 'About the college')}</h2>${homeMore('about', L('વધુ વાંચો', 'Read more'))}</div>${pre(C.about.intro)}</section>` : ''}
+  <section class="card tint home-contact" aria-labelledby="home-contact-title"><div class="home-section-head"><h2 id="home-contact-title">${L('સંપર્ક', 'Contact')}</h2>${homeMore('contact', L('સંપર્ક વિગતો', 'Contact details'))}</div>
+    <div class="home-contact-content">${contactRows() ? `${contactRows()}${contactBtns()}` : `<p class="mb0">${L('વિગતો ટૂંક સમયમાં ઉમેરાશે; સત્તાવાર વેબસાઇટ જુઓ', 'details will be added soon; see the official website')} — ${OFF_LINK()}</p>`}</div>
+  </section>
+</div>`;
 V.about = () => h1(L('કૉલેજ પરિચય', 'About the college')) +
   (T(C.about.intro).trim() ? card(L('પરિચય', 'Introduction'), pre(C.about.intro)) : '') +
   card(L('આચાર્યનો સંદેશ', 'Message from the Principal'), T(C.about.principalMsg).trim() ? pre(C.about.principalMsg) : SOON()) +

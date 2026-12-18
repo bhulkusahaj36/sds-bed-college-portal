@@ -63,19 +63,54 @@ const TEXTSEG = () => seg([['s', L('અ', 'A'), L('નાના અક્ષર'
 function monogram(sz = 40) { return `<svg class="mono" width="${sz}" height="${sz}" viewBox="0 0 48 48" role="img" aria-label="${L('એસ.ડી.એસ. પ્રતીક', 'SDS monogram')}"><circle cx="24" cy="24" r="22" fill="#fff" stroke="#e58e26" stroke-width="2"/><circle cx="24" cy="24" r="18" fill="none" stroke="#0e5a62" stroke-width="1" stroke-dasharray="1.5 2.5"/><text x="24" y="29" text-anchor="middle" font-family="Georgia,serif" font-weight="700" font-size="14" fill="#0e5a62">SDS</text></svg>`; }
 function renderHeader() {
   if (route().path === 'editor') {
-    $('#unoff').innerHTML = `<b>${L('પરીક્ષણ આવૃત્તિ', 'Testing version')}</b>`;
+    $('#unoff').innerHTML = `<b>${L('પરીક્ષણ આવૃત્તિ — સત્તાવાર નથી', 'Testing version — not official')}</b> · <a href="${OFFICIAL}" target="_blank" rel="noopener noreferrer">${L('સત્તાવાર સાઇટ', 'Official site')}</a>`;
     $('#hdr').innerHTML = `<a class="brand" href="#/" aria-label="${L('સાઇટ પર જાઓ', 'Go to the site')}">${monogram(34)}<span><span class="t">${L('એસ.ડી.એસ. કૉલેજ', 'SDS College')}</span>${typeof ED !== 'undefined' && ED.stage === 'edit' && ED.role ? `<span class="s" id="rolechip">${esc(chipTxt())}</span>` : ''}</span></a><div class="hctl">${LANGSEG()}</div>`;
     return;
   }
   $('#unoff').innerHTML = `<b>${L('પરીક્ષણ આવૃત્તિ — આ કૉલેજની સત્તાવાર વેબસાઇટ હજી નથી; માહિતી અધૂરી હોઈ શકે', 'Testing version — not yet the college’s official website; information may be incomplete')}</b> · <a href="${OFFICIAL}" target="_blank" rel="noopener noreferrer">${L('સત્તાવાર વેબસાઇટ', 'Official website')}</a>`;
-  $('#hdr').innerHTML = `<a class="brand" href="#/">${monogram(42)}<span><span class="t">${L('શ્રી એસ. ડી. શેઠિયા બી.એડ. કૉલેજ', 'Shree S. D. Shethia College of Education')}</span><span class="s">${L('મુન્દ્રા · કચ્છ', 'Mundra · Kachchh')}</span></span></a>
-  <div class="hctl">${LANGSEG()}${TEXTSEG()}
+  $('#hdr').innerHTML = `<a class="brand public-brand" href="#/">${monogram(42)}<span class="brand-copy"><span class="t">${L('શ્રી એસ. ડી. શેઠિયા બી.એડ. કૉલેજ', 'Shree S. D. Shethia College of Education')}</span><span class="s brand-location">${L('મુન્દ્રા · કચ્છ', 'Mundra · Kachchh')}</span></span></a>
+  <div class="hctl public-controls">${LANGSEG()}${TEXTSEG()}
   <a class="btn sm off" href="${OFFICIAL}" target="_blank" rel="noopener noreferrer">${icon('ext')} ${L('સત્તાવાર વેબસાઇટ', 'Official website')}</a></div>`;
 }
+/* Desktop links wrap; on narrower screens the same links remain in a scrollable strip.
+   Scroll buttons supplement native touch, trackpad and keyboard scrolling. They never change routes. */
+const navChevron = dir => `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="${dir < 0 ? 'M15 18l-6-6 6-6' : 'M9 18l6-6-6-6'}"/></svg>`;
+const navButton = dir => `<button type="button" class="nav-scroll" data-act="navScroll" data-v="${dir}" aria-controls="nav-list" aria-label="${dir < 0 ? L('પહેલાનાં પાનાં જુઓ', 'Show preceding pages') : L('આગળનાં પાનાં જુઓ', 'Show more pages')}" aria-disabled="true">${navChevron(dir)}</button>`;
+function syncNavScroll(align = false) {
+  const nav = $('#side'), list = $('#nav-list'); if (!nav || !list) return;
+  const max = Math.max(0, list.scrollWidth - list.clientWidth);
+  if (align && max > 1 && list.clientWidth) {
+    const cur = $('[aria-current="page"]', list);
+    if (cur) {
+      const item = cur.getBoundingClientRect(), strip = list.getBoundingClientRect();
+      // Centre the selected item without altering the page's vertical scroll or moving focus.
+      list.scrollLeft = Math.max(0, Math.min(max, list.scrollLeft + item.left - strip.left + (item.width - list.clientWidth) / 2));
+    }
+  }
+  const canScroll = list.clientWidth > 0 && max > 1;
+  nav.dataset.scrollable = String(canScroll);
+  const prev = $('[data-act="navScroll"][data-v="-1"]', nav), next = $('[data-act="navScroll"][data-v="1"]', nav);
+  if (prev) prev.setAttribute('aria-disabled', String(!canScroll || list.scrollLeft <= 1));
+  if (next) next.setAttribute('aria-disabled', String(!canScroll || list.scrollLeft >= max - 1));
+}
+ACT.navScroll = el => {
+  const list = $('#nav-list'); if (!list || el.getAttribute('aria-disabled') === 'true') return;
+  const dir = el.dataset.v === '-1' ? -1 : 1;
+  list.scrollBy({ left: dir * Math.max(100, list.clientWidth * .8), behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' });
+};
 function renderNav(path) {
-  $('#side').setAttribute('aria-label', L('મેનુ', 'Menu'));
-  $('#side').innerHTML = NAV.map(([p, ic, g, e]) => `<a href="#/${p}" ${p === path ? 'aria-current="page"' : ''}>${icon(ic)} ${L(g, e)}</a>`).join('');
-  const cur = $('#side [aria-current]'); if (cur && innerWidth < 900) { $('#side').scrollLeft = Math.max(0, cur.offsetLeft - 40); }
+  const nav = $('#side'), refresh = nav.dataset.lang !== SES.lang || !$('#nav-list'), changed = refresh || nav.dataset.path !== path;
+  if (refresh) {
+    nav.setAttribute('aria-label', L('કૉલેજનાં પાનાં', 'College pages'));
+    nav.innerHTML = `<div class="nav-toolbar"><span class="nav-hint">${L('પાનાં જુઓ', 'Browse pages')}</span><div class="nav-actions">${navButton(-1)}${navButton(1)}</div></div><div id="nav-list" class="nav-list">${NAV.map(([p, ic, g, e]) => `<a href="#/${p}">${icon(ic)} <span>${L(g, e)}</span></a>`).join('')}</div>`;
+    $('#nav-list').addEventListener('scroll', () => syncNavScroll(), { passive: true });
+    nav.dataset.lang = SES.lang;
+  }
+  if (changed) {
+    $$('#nav-list a').forEach(a => { if (a.getAttribute('href') === '#/' + path) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
+    nav.dataset.path = path;
+  }
+  syncNavScroll(changed);
 }
 function renderFoot() {
   const a = T(C.contact.address);
@@ -128,6 +163,7 @@ ACT.ts = el => {
   SES.ts = /^[sml]$/.test(el.dataset.v) ? el.dataset.v : 'm'; saveSession();
   document.documentElement.dataset.ts = SES.ts;
   $$('[data-act=ts]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.v === SES.ts)));
+  syncNavScroll(true);
   // No page rebuild: the focused control, typed values and eligibility result remain intact.
 };
 function toast(msg, kind = '') {
@@ -165,6 +201,9 @@ function wireEvents() {
   document.addEventListener('input', bind); document.addEventListener('change', bind);
   $('#dlg').addEventListener('close', () => { const f = dlgOnClose; dlgOnClose = null; dlgReFn = null; if (f) f(); });
   $('#dlg').addEventListener('click', e => { if (e.target === $('#dlg')) closeDlg(); });
+  window.addEventListener('resize', () => syncNavScroll(true), { passive: true });
+  // Web fonts may change link widths after first paint; refresh the actual scroll boundaries.
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => syncNavScroll(true));
   window.addEventListener('hashchange', () => {
     if (typeof navGuard === 'function' && navGuard(lastHash, location.hash)) return;
     lastHash = location.hash; closeDlg(); render(); window.scrollTo({ top: 0, behavior: 'instant' });
