@@ -377,6 +377,18 @@ body:not(.ed-on) .foot .small{font-size:.84rem;max-width:54ch}
   body:not(.ed-on) .home-links{grid-template-columns:repeat(4,minmax(0,1fr))}
   body:not(.ed-on) .foot .in{grid-template-columns:1.3fr 1fr auto}
 }
+/* Use deliberate rows on desktop; never strand the last link by itself. */
+@media(min-width:900px){
+  body:not(.ed-on) .nav-list{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));align-items:stretch;gap:4px}
+  body:not(.ed-on) .side a{grid-column:span 2;min-width:0;justify-content:center;text-align:center;white-space:normal;line-height:1.35;padding:8px 10px}
+  body:not(.ed-on) .side a span{min-width:0;overflow-wrap:anywhere}
+  body:not(.ed-on) .side a:nth-child(7){grid-column:2/span 2}
+}
+@media(min-width:1320px){
+  html:not([data-ts=l]) body:not(.ed-on) .nav-list{grid-template-columns:repeat(11,minmax(0,auto));gap:3px}
+  html:not([data-ts=l]) body:not(.ed-on) .side a{grid-column:auto;padding:8px 7px;gap:5px;font-size:.85rem}
+  html:not([data-ts=l]) body:not(.ed-on) .side a:nth-child(7){grid-column:auto}
+}
 @media(max-width:899px){
   body:not(.ed-on) .side{padding:6px 16px 8px}
   body:not(.ed-on) .nav-toolbar{display:flex;align-items:center;justify-content:space-between;gap:8px;color:var(--public-dark);font-weight:650;font-size:.8rem}

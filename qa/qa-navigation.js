@@ -16,7 +16,7 @@ const json = value => ({ contentType: 'application/json', body: JSON.stringify(v
 const ls = (gu, en) => ({ gu, en });
 const dateOffset = days => { const d = new Date(); d.setDate(d.getDate() + days); return d.toISOString().slice(0, 10); };
 const routes = ['', 'about', 'courses', 'admission', 'faculty', 'facilities', 'notices', 'events', 'results', 'links', 'contact'];
-const viewports = [{ width: 360, height: 800 }, { width: 390, height: 844 }, { width: 768, height: 1024 }, { width: 1440, height: 900 }];
+const viewports = [{ width: 360, height: 800 }, { width: 390, height: 844 }, { width: 768, height: 1024 }, { width: 1024, height: 900 }, { width: 1440, height: 900 }];
 const fixture = {
   about: { intro: ls('આ માત્ર પરીક્ષણ માટેની માહિતી છે.', 'This is synthetic content for quality testing only.') },
   notices: [
@@ -152,6 +152,20 @@ async function assertHome(page, lang) {
   assert.equal(await events.nth(0).locator('time').getAttribute('datetime'), fixture.events[2].date);
   assert.equal(await notices.nth(0).locator('a[href="https://example.invalid/qa"]').count(), 1);
 }
+// Wide desktops use one row; medium desktop and expanded text have balanced 6 + 5 rows.
+async function assertDesktopRows(page, viewport, size) {
+  if (viewport.width < 900) return;
+  const rows = await page.locator('#nav-list a').evaluateAll(links => {
+    const groups = new Map();
+    for (const link of links) {
+      const top = Math.round(link.getBoundingClientRect().top);
+      groups.set(top, (groups.get(top) || 0) + 1);
+    }
+    return [...groups].sort((a, b) => a[0] - b[0]).map(([, count]) => count);
+  });
+  assert.deepEqual(rows, viewport.width >= 1320 && size !== 'l' ? [11] : [6, 5],
+    'Balanced desktop navigation at ' + viewport.width + 'px, text size ' + size);
+}
 async function assertMobileArrows(page) {
   await nav(page, '');
   const prev = page.locator('#side [data-act="navScroll"][data-v="-1"]');
@@ -195,6 +209,7 @@ async function screenshot(page, viewport, lang) {
             await control.focus(); await page.keyboard.press('Enter');
             assert.equal(await page.locator('html').getAttribute('data-ts'), size);
             assert.ok(await control.evaluate(el => document.activeElement === el), 'Text size control retains focus');
+            await assertDesktopRows(page, viewport, size);
             await assertHome(page, lang);
             if (size === 'm') await screenshot(page, viewport, lang);
             const titles = new Set();

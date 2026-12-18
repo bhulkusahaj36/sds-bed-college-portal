@@ -41,13 +41,13 @@ college information, and separate notices and events populated from the
 existing public data. The illustration is explicitly identified as symbolic;
 it is not a real campus photograph.
 
-All eleven navigation links remain accessible. Desktop navigation wraps,
+All eleven navigation links remain accessible. Wide desktop navigation fits one row at standard text size; medium desktop and expanded text use balanced rows,
 while narrower screens provide a scrollable strip and labeled previous/next
 controls. The staff editor remains in its established compact layout.
 No backend, schema, credentials, or institutional facts are changed.
 
 The release gate is the credential-free build/security/data-integrity suite
-plus mocked browser navigation at 360, 390, 768 and 1440 px in both languages
+plus mocked browser navigation at 360, 390, 768, 1024 and 1440 px in both languages
 and both standard and large text sizes. CI produces short-lived synthetic
 home previews; no real student or staff data is used. Review those previews
 before approving this redesign. Lighthouse and real-user performance scores
