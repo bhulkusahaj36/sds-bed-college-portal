@@ -33,9 +33,18 @@ const OFFICIAL = 'https://sdsbedcollege.org/';
 const NAV = [['', 'home', 'મુખ્ય પાનું', 'Home'], ['about', 'info', 'પરિચય', 'About'], ['courses', 'book', 'અભ્યાસક્રમ (B.Ed)', 'B.Ed programme'], ['admission', 'cap', 'પ્રવેશ', 'Admission'], ['faculty', 'users', 'અધ્યાપકો', 'Faculty'], ['facilities', 'home', 'સુવિધાઓ', 'Facilities'], ['notices', 'bell', 'સૂચનાઓ', 'Notices'], ['events', 'clock', 'કાર્યક્રમો', 'Events'], ['results', 'star', 'પરિણામ', 'Results'], ['links', 'ext', 'ઉપયોગી કડીઓ', 'Useful links'], ['contact', 'phone', 'સંપર્ક', 'Contact']];
 const V = Object.create(null);
 const ALIAS = { enquiry: 'contact', grievance: 'contact' };
-function route() { const h = decodeURIComponent((location.hash || '#/').replace(/^#\/?/, '')); const [p, q] = h.split('?'); return { path: p.replace(/\/$/, ''), q: q || '' }; }
+function route() {
+  const raw = (location.hash || '#/').replace(/^#\/?/, '');
+  try { const [p, q] = decodeURIComponent(raw).split('?'); return { path: p.replace(/\/$/, ''), q: q || '' }; }
+  catch (e) { return { path: raw, q: '' }; } // malformed percent encoding: let the router use its ordinary home fallback
+}
 function go(p) { if (location.hash === '#/' + p) render(); else location.hash = '#/' + p; }
 const SITE_TITLE = () => L('શ્રી એસ. ડી. શેઠિયા બી.એડ. કૉલેજ, મુન્દ્રા · પરીક્ષણ આવૃત્તિ', 'Shree S. D. Shethia College of Education, Mundra · Testing version');
+function pageTitle(path) {
+  const item = NAV.find(n => n[0] === path);
+  const name = path === 'editor' ? (typeof ED !== 'undefined' && ED.stage === 'edit' ? L('સ્ટાફ વિભાગ', 'Staff area') : L('સ્ટાફ લૉગિન', 'Staff login')) : item && path ? L(item[2], item[3]) : '';
+  return (name ? name + ' · ' : '') + SITE_TITLE();
+}
 function render() {
   let { path } = route(); path = ALIAS[path] || path;
   if (!(path in V)) { path = ''; try { history.replaceState(null, '', '#/'); lastHash = '#/'; } catch (e) { } }
@@ -44,21 +53,23 @@ function render() {
   const sk = $('.skip'); if (sk) sk.textContent = L('મુખ્ય વિભાગ પર જાઓ', 'Skip to main content');
   renderHeader(); renderNav(path); renderFoot();
   $('#main').innerHTML = V[path]();
-  document.title = SITE_TITLE();
+  document.title = pageTitle(path);
   if (typeof edPost === 'function') edPost();
 }
 const rerender = () => { const y = window.scrollY; render(); window.scrollTo(0, y); };
-const seg = (opts, cur, act, lab) => `<span class="seg" role="group" aria-label="${esc(lab)}">${opts.map(([v, t]) => `<button type="button" data-act="${act}" data-v="${v}" aria-pressed="${cur === v}">${t}</button>`).join('')}</span>`;
+const seg = (opts, cur, act, lab) => `<span class="seg" role="group" aria-label="${esc(lab)}">${opts.map(([v, t, name]) => `<button type="button" data-act="${act}" data-v="${v}" aria-pressed="${cur === v}"${name ? ` aria-label="${esc(t + ' — ' + name)}"` : ''}>${t}</button>`).join('')}</span>`;
+const LANGSEG = () => seg([['gu', 'ગુજ', L('ગુજરાતી', 'Gujarati')], ['en', 'EN', L('અંગ્રેજી', 'English')]], SES.lang, 'lang', L('ભાષા', 'Language'));
+const TEXTSEG = () => seg([['s', L('અ', 'A'), L('નાના અક્ષર', 'Small text')], ['m', L('અ+', 'A+'), L('સામાન્ય અક્ષર', 'Standard text')], ['l', L('અ++', 'A++'), L('મોટા અક્ષર', 'Large text')]], SES.ts, 'ts', L('અક્ષર કદ', 'Text size'));
 function monogram(sz = 40) { return `<svg class="mono" width="${sz}" height="${sz}" viewBox="0 0 48 48" role="img" aria-label="${L('એસ.ડી.એસ. પ્રતીક', 'SDS monogram')}"><circle cx="24" cy="24" r="22" fill="#fff" stroke="#e58e26" stroke-width="2"/><circle cx="24" cy="24" r="18" fill="none" stroke="#0e5a62" stroke-width="1" stroke-dasharray="1.5 2.5"/><text x="24" y="29" text-anchor="middle" font-family="Georgia,serif" font-weight="700" font-size="14" fill="#0e5a62">SDS</text></svg>`; }
 function renderHeader() {
   if (route().path === 'editor') {
     $('#unoff').innerHTML = `<b>${L('પરીક્ષણ આવૃત્તિ', 'Testing version')}</b>`;
-    $('#hdr').innerHTML = `<a class="brand" href="#/" aria-label="${L('સાઇટ પર જાઓ', 'Go to the site')}">${monogram(34)}<span><span class="t">${L('એસ.ડી.એસ. કૉલેજ', 'SDS College')}</span>${typeof ED !== 'undefined' && ED.stage === 'edit' && ED.role ? `<span class="s" id="rolechip">${esc(chipTxt())}</span>` : ''}</span></a><div class="hctl">${seg([['gu', 'ગુજ'], ['en', 'EN']], SES.lang, 'lang', L('ભાષા', 'Language'))}</div>`;
+    $('#hdr').innerHTML = `<a class="brand" href="#/" aria-label="${L('સાઇટ પર જાઓ', 'Go to the site')}">${monogram(34)}<span><span class="t">${L('એસ.ડી.એસ. કૉલેજ', 'SDS College')}</span>${typeof ED !== 'undefined' && ED.stage === 'edit' && ED.role ? `<span class="s" id="rolechip">${esc(chipTxt())}</span>` : ''}</span></a><div class="hctl">${LANGSEG()}</div>`;
     return;
   }
   $('#unoff').innerHTML = `<b>${L('પરીક્ષણ આવૃત્તિ — આ કૉલેજની સત્તાવાર વેબસાઇટ હજી નથી; માહિતી અધૂરી હોઈ શકે', 'Testing version — not yet the college’s official website; information may be incomplete')}</b> · <a href="${OFFICIAL}" target="_blank" rel="noopener noreferrer">${L('સત્તાવાર વેબસાઇટ', 'Official website')}</a>`;
   $('#hdr').innerHTML = `<a class="brand" href="#/">${monogram(42)}<span><span class="t">${L('શ્રી એસ. ડી. શેઠિયા બી.એડ. કૉલેજ', 'Shree S. D. Shethia College of Education')}</span><span class="s">${L('મુન્દ્રા · કચ્છ', 'Mundra · Kachchh')}</span></span></a>
-  <div class="hctl">${seg([['gu', 'ગુજ'], ['en', 'EN']], SES.lang, 'lang', L('ભાષા', 'Language'))}${seg([['s', L('અ', 'A')], ['m', L('અ+', 'A+')], ['l', L('અ++', 'A++')]], SES.ts, 'ts', L('અક્ષર કદ', 'Text size'))}
+  <div class="hctl">${LANGSEG()}${TEXTSEG()}
   <a class="btn sm off" href="${OFFICIAL}" target="_blank" rel="noopener noreferrer">${icon('ext')} ${L('સત્તાવાર વેબસાઇટ', 'Official website')}</a></div>`;
 }
 function renderNav(path) {
@@ -73,8 +84,14 @@ function renderFoot() {
   <div class="small"><a class="stafflink" href="#/editor">${L('સ્ટાફ લૉગિન', 'Staff login')}</a></div></div>`;
 }
 ACT.retryContent = () => { CONTENT_STATE = 'loading'; rerender(); loadContent(); };
+/* The native #main fragment would be interpreted as a page by our hash router. */
+ACT.skip = () => {
+  const main = $('#main'), top = $('#top');
+  main.focus({ preventScroll: true });
+  const cover = getComputedStyle(top).position === 'sticky' ? top.offsetHeight : 0;
+  window.scrollTo({ top: Math.max(0, main.getBoundingClientRect().top + window.scrollY - cover - 12), behavior: 'instant' });
+};
 /* ---- language switch: re-render in place; typed values, focus, open cards, tab, scroll and an open dialog survive ---- */
-const LANGSEG = () => seg([['gu', 'ગુજ'], ['en', 'EN']], SES.lang, 'lang', L('ભાષા', 'Language'));
 const fkey = el => el.id && !/^e\d+$/.test(el.id) ? '#' + el.id : el.dataset.p ? 'p:' + el.dataset.p : el.dataset.m ? 'm:' + el.dataset.m + ':' + (el.dataset.s || '') : el.name ? el.name + (el.type === 'radio' ? '=' + el.value : '') : '';
 const FIELDS = ':is(input,textarea,select)';
 function snapUi() {
@@ -105,9 +122,14 @@ ACT.lang = el => {
   $$('#toasts .toast:not(.undo), #dlg .toast').forEach(t => t.remove());
   $$('#toasts .toast.undo').forEach(t => { const sp = t.querySelector('span'), b = t.querySelector('button'); if (sp) sp.textContent = UNDO && UNDO.t === t && UNDO.mf ? UNDO.mf() : L('છેલ્લો ફેરફાર થયો', 'Last change made'); if (b) b.textContent = L('પાછું લાવો', 'Undo'); });
   if (typeof langPv === 'function') langPv();
-  const t = $('#hdr [data-act=lang][data-v="' + v + '"]'); if (t && onToggle && !wasDlg) t.focus({ preventScroll: true });
+  const t = $((wasDlg && d.open ? '#dlg' : '#hdr') + ' [data-act=lang][data-v="' + v + '"]'); if (t && onToggle) t.focus({ preventScroll: true });
 };
-ACT.ts = el => { SES.ts = /^[sml]$/.test(el.dataset.v) ? el.dataset.v : 'm'; saveSession(); rerender(); };
+ACT.ts = el => {
+  SES.ts = /^[sml]$/.test(el.dataset.v) ? el.dataset.v : 'm'; saveSession();
+  document.documentElement.dataset.ts = SES.ts;
+  $$('[data-act=ts]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.v === SES.ts)));
+  // No page rebuild: the focused control, typed values and eligibility result remain intact.
+};
 function toast(msg, kind = '') {
   const d = $('#dlg'); let box;
   if (d.open) { box = d.querySelector('.dlg-toasts'); if (!box) { box = document.createElement('div'); box.className = 'dlg-toasts'; box.setAttribute('role', 'status'); d.appendChild(box); } } else box = $('#toasts');
@@ -130,6 +152,7 @@ let confirmFn = null, cancelFn = null;
 function confirmDlg(title, text, ok, fn, cancel, danger) {
   confirmFn = fn; cancelFn = cancel || null;
   openDlg(esc(title), `<p>${esc(text)}</p>`, `<button class="btn ghost" data-act="confirmNo">${L('રદ કરો', 'Cancel')}</button><button class="btn ${danger ? 'danger' : 'pri'}" data-act="confirmOk">${esc(ok)}</button>`);
+  if (danger) $('#dlg [data-act=confirmNo]').focus();
 }
 ACT.confirmOk = () => { const f = confirmFn; confirmFn = cancelFn = null; closeDlg(); if (f) f(); };
 ACT.confirmNo = () => { const f = cancelFn; confirmFn = cancelFn = null; closeDlg(); if (f) f(); };
@@ -144,7 +167,8 @@ function wireEvents() {
   $('#dlg').addEventListener('click', e => { if (e.target === $('#dlg')) closeDlg(); });
   window.addEventListener('hashchange', () => {
     if (typeof navGuard === 'function' && navGuard(lastHash, location.hash)) return;
-    lastHash = location.hash; closeDlg(); render(); window.scrollTo(0, 0);
+    lastHash = location.hash; closeDlg(); render(); window.scrollTo({ top: 0, behavior: 'instant' });
+    $('#main').focus({ preventScroll: true });
   });
 }
 /* ui helpers */

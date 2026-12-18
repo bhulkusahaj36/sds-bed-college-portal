@@ -6,9 +6,9 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'self' 'unsafe-inline' data:; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https://sds-college-api.shjpatel21.workers.dev; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="theme-color" content="#0e5a62">
-<link rel="manifest" href="/manifest.webmanifest">
-<link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png">
-<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png">
+<link rel="apple-touch-icon" href="./apple-touch-icon.png">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="SDS">
@@ -252,5 +252,26 @@ body.ed-on .unoff{padding:3px 12px;font-size:.8rem;line-height:1.3}
 .imt{width:100%;border-collapse:collapse;font-size:.92rem}.imt th{font-size:.78rem;color:var(--muted);text-align:left;padding:4px}.imt td{padding:6px 4px;border-top:1px solid var(--line);vertical-align:top;overflow-wrap:anywhere}.imt td:first-child{width:5.6em}.imt td:first-child .chip{white-space:normal;text-align:center;border-radius:10px;padding:2px 8px}.imt th:first-child{width:5.6em}.imt small{display:block;color:var(--muted)}.imt small.bad,.imt .bad,.imp p.bad{color:var(--bad)}.imt small.warnt{color:#7c4d05}.imt tr.st-err td,.imt tr.st-nf td{background:#fff8f7}.imt tr.st-dupf td,.imt tr.st-skip td{opacity:.7}.imt .imc{margin:0 0 2px}
 .bi.x1,.fbar.x1{grid-template-columns:1fr}
 .dlg-ctl{display:inline-flex;align-items:center;gap:6px}.dlg-h .seg,.pv-bar .seg{border-color:var(--line)}.dlg-h .seg button,.pv-bar .seg button{color:var(--ink)}.dlg-h .seg button[aria-pressed=true],.pv-bar .seg button[aria-pressed=true]{background:var(--saf);color:#1b1200}.pv-lang{margin-left:auto}
+/* Interaction polish: visible focus on light and dark surfaces, without changing layout. */
+:focus-visible{outline-color:var(--teal)}
+.hdr :focus-visible,.unoff :focus-visible,.hero :focus-visible,.foot :focus-visible{outline-color:#ffd37a}
+.seg button:focus-visible{outline-offset:-3px}
+.seg button[aria-pressed=true]:focus-visible{outline-color:var(--teal2)}
+.item .ih:focus-visible{outline-color:var(--teal)}
+.side a:focus-visible{outline-offset:-3px}
+.side a[aria-current=page]:focus-visible{outline-color:#ffd37a}
+.hero a.btn.saf:focus-visible{outline-offset:-4px;outline-color:var(--teal2)}
+@media(hover:hover) and (pointer:fine){
+  .side a:not([aria-current=page]):hover{background:var(--tint);border-color:#c6dcdc}
+  .btn:not(:disabled):hover{box-shadow:inset 0 0 0 1px currentColor}
+  .seg button:not([aria-pressed=true]):hover{background:#ffffff20}
+  .dlg-h .seg button:not([aria-pressed=true]):hover,.pv-bar .seg button:not([aria-pressed=true]):hover{background:var(--tint)}
+}
+/* Keep controls reachable on short desktop viewports and mobile browser chrome changes. */
+@media(min-width:900px) and (max-height:700px){#top,.side{position:static}.side{min-height:0}}
+@supports(height:100dvh){dialog{max-height:90dvh}dialog.sheet{max-height:85dvh}}
+html[data-saver=on] .hero::before{display:none}
+html[data-saver=on] .skel{animation:none;background:#ece6d8}
+@media(forced-colors:active){:focus-visible{outline-color:Highlight!important}.side a[aria-current=page],.seg button[aria-pressed=true]{border:2px solid Highlight}}
 </style>
 </head>

@@ -160,6 +160,8 @@ ACT.detDel = el => { ED.ui.det = ''; viewPop(); delTrainee(el.dataset.s); render
 const DRKEY = a => `sds.draft.${ED.uid || ED.user}.${a}`;
 const areaData = a => a === 'priv' ? ED.priv : a === 'pub' ? ED.data : ED.profile;
 const areaAt = a => a === 'priv' ? ED.privAt : a === 'pub' ? ED.pubAt : 0;
+// The draft's server version, not the phone's clock, tells us whether it can be restored safely.
+const staleDraft = (a, d) => a !== 'prof' && (typeof d.base !== 'number' || d.base !== areaAt(a));
 const DW = {};
 function draftWrite(a, force) {
   if (ED.draftOffer[a]) return; const data = areaData(a); if (!data) return;
@@ -173,7 +175,7 @@ function draftCheck() {
     if (!d || !d.data || !(d.at > 0)) { if (d) draftClear(a); continue; }
     let norm, cur = a === 'priv' ? ED.privOrig : a === 'pub' ? ED.orig : ED.profOrig;
     try { norm = canon(a === 'priv' ? normPriv(d.data) : a === 'pub' ? normalize(d.data) : fillItem(PROFT(), d.data)); } catch (e) { draftClear(a); continue; }
-    if (norm === cur || !(d.at > areaAt(a))) { draftClear(a); continue; }
+    if (norm === cur) { draftClear(a); continue; }
     ED.draftOffer[a] = d;
   }
 }
@@ -181,9 +183,14 @@ function draftTick() {
   if (ED.stage !== 'edit' || ED.busy) return; const d = dirtyOf();
   for (const a of ['pub', 'prof', 'priv']) { if (!areaData(a)) continue; if (d[a]) draftWrite(a); else if (!ED.draftOffer[a] && DW[a] !== null) draftClear(a); }
 }
-const draftBanner = a => { const o = ED.draftOffer[a]; return o ? `<div class="alert info" role="alert" id="drf"><b>${L('સાચવ્યા વગરના ફેરફારો મળ્યા — પાછા લાવો?', 'Unsaved changes found — restore?')}</b><br><span class="small">${esc(fmtDT(o.at))}</span><div class="row mt"><button type="button" class="btn pri" data-act="drRestore" data-area="${a}">${L('પાછા લાવો', 'Restore')}</button><button type="button" class="btn" data-act="drDiscard" data-area="${a}">${L('કાઢી નાખો', 'Discard')}</button></div></div>` : ''; };
+const draftBanner = a => {
+  const o = ED.draftOffer[a]; if (!o) return '';
+  const stale = staleDraft(a, o);
+  return `<div class="alert info" role="alert" id="drf"><b>${stale ? L('જૂનો ડ્રાફ્ટ મળ્યો', 'An older draft was found') : L('સાચવ્યા વગરના ફેરફારો મળ્યા — પાછા લાવો?', 'Unsaved changes found — restore?')}</b><br><span class="small">${esc(fmtDT(o.at))}</span>${stale ? `<p class="small">${L('સર્વર પર માહિતી બદલાઈ છે. નવા ફેરફારો ભૂંસાઈ ન જાય તે માટે જૂનો ડ્રાફ્ટ પાછો લાવી શકાતો નથી. હાલની માહિતીમાં તમારા ફેરફારો ફરી લખો.', 'The server data has changed. Restoring this draft could overwrite newer changes, so re-enter your edits on the current version.')}</p>` : ''}<div class="row mt">${stale ? '' : `<button type="button" class="btn pri" data-act="drRestore" data-area="${a}">${L('પાછા લાવો', 'Restore')}</button>`}<button type="button" class="btn" data-act="drDiscard" data-area="${a}">${L('કાઢી નાખો', 'Discard')}</button></div></div>`;
+};
 ACT.drRestore = el => {
   const a = el.dataset.area, o = ED.draftOffer[a]; if (!o) return;
+  if (staleDraft(a, o)) { render(); toast(L('જૂનો ડ્રાફ્ટ સુરક્ષિત રીતે પાછો લાવી શકાતો નથી', 'This older draft cannot be safely restored'), 'bad'); return; }
   try { if (a === 'priv') { ED.priv = normPriv(o.data); ED.bad = {}; } else if (a === 'pub') ED.data = normalize(o.data); else ED.profile = fillItem(PROFT(), o.data); } catch (e) { toast(L('ડ્રાફ્ટ ખુલ્યો નહીં', 'Could not open the draft'), 'bad'); return; }
   delete ED.draftOffer[a]; DW[a] = null; edMark(); render(); toast(L('ડ્રાફ્ટ પાછો આવ્યો — “સાચવો” દબાવો', 'Draft restored — press Save'), 'ok');
 };

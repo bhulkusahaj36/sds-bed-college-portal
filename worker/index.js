@@ -50,6 +50,33 @@ async function failStatus(env) {
   return Math.ceil((Math.min(...recent) + FAIL_WINDOW * 1000 - now) / 1000);
 }
 
+const isObject = v => v !== null && typeof v === 'object' && !Array.isArray(v);
+const validVersion = v => Number.isSafeInteger(v) && v >= 0;
+// Bound memory use while reading JSON, including requests without Content-Length.
+// Keep the existing character limit for Gujarati and other non-ASCII content.
+async function readBody(req, limit = 1_000_000) {
+  const tooBig = () => Object.assign(new Error('big'), { big: 1 });
+  if (Number(req.headers.get('content-length')) > limit * 4) throw tooBig();
+  if (!req.body) return {};
+  const reader = req.body.getReader(), decoder = new TextDecoder();
+  let bytes = 0, text = '';
+  try {
+    for (;;) {
+      const { done, value } = await reader.read(); if (done) break;
+      bytes += value.byteLength;
+      if (bytes > limit * 4) throw tooBig();
+      text += decoder.decode(value, { stream: true });
+      if (text.length > limit) throw tooBig();
+    }
+    text += decoder.decode();
+    if (text.length > limit) throw tooBig();
+    const body = JSON.parse(text || '{}');
+    if (!isObject(body)) throw new SyntaxError('expected object');
+    return body;
+  } catch (e) { if (e.big) await reader.cancel().catch(() => {}); throw e; }
+  finally { reader.releaseLock(); }
+}
+
 export default {
   async fetch(req, env) {
     const origin = req.headers.get('origin') || '';
@@ -64,7 +91,7 @@ export default {
       if (path === '/api/login' && req.method === 'POST') {
         const wait = await failStatus(env);
         if (wait) return send(429, { error: 'locked', retryInSec: wait });
-        const body = await req.json().catch(() => ({}));
+        const body = await readBody(req, 16_384);
         const u = users(env).find(x => typeof body.id === 'string' && x.id === body.id.trim().toLowerCase());
         const okPw = await verifyPassword(String(body.password || ''), u ? u.hash : 'pbkdf2$100000$AAAAAAAAAAAAAAAAAAAAAA$AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA');
         if (u && okPw) {
@@ -87,7 +114,6 @@ export default {
         await Promise.all(old.map(v => env.CONTENT.delete(pre + v)));
         return send(200, { ok: true, at });
       };
-      const readBody = async () => { const t = await req.text(); if (t.length > 1_000_000) throw Object.assign(new Error('big'), { big: 1 }); return JSON.parse(t || '{}'); };
       if (path === '/api/profile' && req.method === 'GET') {
         const ss = await session(req, env); if (!ss) return send(401, { error: 'login' });
         const cur = await env.CONTENT.get('latest', 'json');
@@ -95,7 +121,7 @@ export default {
       }
       if (path === '/api/profile' && req.method === 'PUT') {
         const ss = await session(req, env); if (!ss) return send(401, { error: 'login' });
-        const body = await readBody(); const cur = await env.CONTENT.get('latest', 'json');
+        const body = await readBody(req); if (!isObject(body.profile)) return send(400, { error: 'profile' }); const cur = await env.CONTENT.get('latest', 'json');
         const content = clean(cur ? cur.content : {}); const mine = Object.assign(cleanFaculty(body.profile), { owner: ss.id });
         const i = content.faculty.findIndex(f => f.owner === ss.id);
         if (i >= 0) content.faculty[i] = mine; else content.faculty.push(mine);
@@ -109,7 +135,7 @@ export default {
           if (rs) { const c = await env.CONTENT.get('p:' + rs, 'json'); return c ? send(200, { content: c, at: +rs }) : send(404, { error: 'none' }); }
           return send(200, (await env.CONTENT.get('plat', 'json')) || { content: null, at: 0 });
         }
-        if (req.method === 'PUT') { const body = await readBody(); return saveVersioned('plat', 'p:', cleanPrivate(body.content), body.baseAt); }
+        if (req.method === 'PUT') { const body = await readBody(req); if (!isObject(body.content) || !validVersion(body.baseAt)) return send(400, { error: 'content or baseAt' }); return saveVersioned('plat', 'p:', cleanPrivate(body.content), body.baseAt); }
       }
       if (path === '/api/content') {
         if (req.method === 'GET') {
@@ -134,7 +160,8 @@ export default {
         }
         if (req.method === 'PUT') {
           const ss = await session(req, env); if (!ss) return send(401, { error: 'login' }); if (ss.role !== 'admin') return send(403, { error: 'role' });
-          const body = await readBody();
+          const body = await readBody(req);
+          if (!isObject(body.content) || !validVersion(body.baseAt)) return send(400, { error: 'content or baseAt' });
           return saveVersioned('latest', 'v:', clean(body.content), body.baseAt);
         }
       }
