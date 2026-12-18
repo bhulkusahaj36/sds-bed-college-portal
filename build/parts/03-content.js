@@ -5,10 +5,18 @@ const getTok = () => { try { return localStorage.getItem(TOK_KEY) || ''; } catch
 const setTok = t => { try { t ? localStorage.setItem(TOK_KEY, t) : localStorage.removeItem(TOK_KEY); } catch (e) { } };
 async function apiFetch(path, opts = {}) {
   const headers = Object.assign({}, opts.headers || {}); const t = getTok(); if (t) headers.Authorization = 'Bearer ' + t;
-  const r = await fetch(API_BASE + path, Object.assign({}, opts, { headers, credentials: API_BASE ? 'omit' : 'same-origin' }));
-  if (path === '/api/login' && r.ok) { try { const j = await r.clone().json(); if (j.token) setTok(j.token); } catch (e) { } }
-  if (path === '/api/logout') setTok('');
-  return r;
+  // End the local session even when the device is offline or the API is unreachable.
+  // Send the captured token with a best-effort logout request, but never persist it again.
+  let logoutTimer;
+  if (path === '/api/logout') {
+    setTok('');
+    if (!opts.signal) { const ctl = new AbortController(); logoutTimer = setTimeout(() => ctl.abort(), 3000); opts = Object.assign({}, opts, { signal: ctl.signal }); }
+  }
+  try {
+    const r = await fetch(API_BASE + path, Object.assign({}, opts, { headers, credentials: API_BASE ? 'omit' : 'same-origin' }));
+    if (path === '/api/login' && r.ok) { try { const j = await r.clone().json(); if (j.token) setTok(j.token); } catch (e) { } }
+    return r;
+  } finally { clearTimeout(logoutTimer); }
 }
 /* ===== CONTENT: built-in defaults (facts from docs/00-brief.md only) + live content merged over them ===== */
 const LS0 = (gu = '', en = '') => ({ gu, en });

@@ -4,7 +4,9 @@
   "scripts": {
     "build": "sh build/parts/build.sh",
     "dev": "node dev-server.js",
-    "dev:api": "cd worker && npx wrangler dev --port 8788 --local"
+    "dev:api": "cd worker && npx wrangler dev --port 8788 --local",
+    "test": "node qa/quality-check.js && node qa/qa-security.js && node qa/qa-data-integrity.js",
+    "test:navigation": "node qa/qa-navigation.js"
   },
   "dependencies": {
     "@vercel/blob": "^2.0.0"

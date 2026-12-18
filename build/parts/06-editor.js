@@ -133,8 +133,8 @@ V.editor = () => {
   ED.ui.det = '';
   return `<div class="ed tab-${tab[0]}">${offBar()}${h1(ED.role === 'admin' ? L('સાઇટ અને સ્ટાફ માહિતી', 'Site and staff data') : L('સ્ટાફ વિભાગ', 'Staff area'))}
   ${ED.expired ? `<div class="alert" role="alert">${L('સત્ર પૂરું થયું — ફરી લૉગિન કરો. તમે લખેલી માહિતી સલામત છે.', 'Session expired — log in again. What you typed is kept.')}</div>${loginForm()}` : ''}
-  <div class="tabs" role="tablist" aria-label="${L('વિભાગો', 'Sections')}">${tabs.map(t => `<button type="button" role="tab" data-act="edTab" data-v="${t[0]}" data-dirty="${!!dd[tabArea(t[0])]}" aria-selected="${t[0] === tab[0]}">${L(t[1], t[2])}</button>`).join('')}</div>
-  <h2 class="sec">${L(tab[1], tab[2])}</h2>${draftBanner(tabArea(tab[0]))}${conflictBox(tabArea(tab[0]))}${SEC[tab[0]]()}
+  <div class="tabs" role="tablist" aria-label="${L('વિભાગો', 'Sections')}">${tabs.map(t => `<button type="button" role="tab" id="edtab-${t[0]}" aria-controls="edpanel-${t[0]}" tabindex="${t[0] === tab[0] ? 0 : -1}" data-act="edTab" data-v="${t[0]}" data-dirty="${!!dd[tabArea(t[0])]}" aria-selected="${t[0] === tab[0]}">${L(t[1], t[2])}</button>`).join('')}</div>
+  ${tabs.map(t => t[0] === tab[0] ? `<div role="tabpanel" id="edpanel-${t[0]}" aria-labelledby="edtab-${t[0]}" tabindex="0"><h2 class="sec">${L(t[1], t[2])}</h2>${draftBanner(tabArea(t[0]))}${conflictBox(tabArea(t[0]))}${SEC[t[0]]()}</div>` : `<div role="tabpanel" id="edpanel-${t[0]}" aria-labelledby="edtab-${t[0]}" hidden></div>`).join('')}
   ${barHtml()}</div>`;
 };
 /* the fixed bottom bar: Save (+ state + last saved time), the 2-minute reminder, and the ⋯ sheet button */
@@ -181,7 +181,7 @@ async function edLoad(resume) {
   ED.data = ED.profile = ED.priv = null;
   if (ED.role === 'admin') await pubLoad(); else await profLoad();
   await privLoad();
-  ED.uid = ED.user; ED.stage = 'edit'; ED.expired = false; ED.conflict = null; ED.dirty = false; ED.dirtyA = {}; ED.dirtySince = {}; ED.draftOffer = {};
+  ED.uid = ED.user; ED.stage = 'edit'; ED.busy = false; ED.expired = false; ED.conflict = null; ED.dirty = false; ED.dirtyA = {}; ED.dirtySince = {}; ED.draftOffer = {};
   ED.saved = { priv: ED.privAt, pub: ED.pubAt };
   ED.tab = (resume && lastTab()) || tabsFor(ED.role)[0][0]; ED.examId = ''; ED.attDate = today(); ED.ui = uiDef();
   restoreFilter(); draftCheck();
@@ -208,7 +208,28 @@ FORMS.login = async (f, d) => {
   finally { const b = $('#lbtn'); if (b) b.disabled = false; }
 };
 ACT.pwEye = el => { const i = $('#lpw'); if (!i) return; const show = i.type === 'password'; i.type = show ? 'text' : 'password'; el.setAttribute('aria-pressed', String(show)); el.setAttribute('aria-label', show ? L('પાસવર્ડ છુપાવો', 'Hide password') : L('પાસવર્ડ બતાવો', 'Show password')); };
-ACT.edTab = el => { ED.tab = el.dataset.v; ED.ui.attSum = false; rememberTab(); render(); window.scrollTo({ top: 0, behavior: 'instant' }); };
+ACT.edTab = el => {
+  ED.tab = el.dataset.v; ED.ui.attSum = false; rememberTab(); render(); window.scrollTo({ top: 0, behavior: 'instant' });
+  // render() replaces the tab buttons, so transfer focus to the new selected tab.
+  const selected = $('.tabs [aria-selected=true]'); if (selected) selected.focus({ preventScroll: true });
+};
+/* Manual-activation tab list: arrow keys move focus; Enter/Space selects via the native button click. */
+document.addEventListener('keydown', e => {
+  const el = e.target; if (e.isComposing || !el.matches || !el.matches('.tabs [role=tab]')) return;
+  const tabs = $$('[role=tab]', el.closest('.tabs')), i = tabs.indexOf(el);
+  let next;
+  if (e.key === 'ArrowRight') next = tabs[(i + 1) % tabs.length];
+  else if (e.key === 'ArrowLeft') next = tabs[(i + tabs.length - 1) % tabs.length];
+  else if (e.key === 'Home') next = tabs[0];
+  else if (e.key === 'End') next = tabs[tabs.length - 1];
+  else return;
+  e.preventDefault(); tabs.forEach(t => t.tabIndex = t === next ? 0 : -1);
+  next.focus({ preventScroll: true }); next.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+});
+document.addEventListener('focusout', e => {
+  const list = e.target.closest && e.target.closest('.tabs[role=tablist]');
+  if (list && (!e.relatedTarget || !list.contains(e.relatedTarget))) $$('[role=tab]', list).forEach(t => t.tabIndex = t.getAttribute('aria-selected') === 'true' ? 0 : -1);
+});
 ACT.edToggle = el => {
   const c = el.closest('.item'), [k, i] = c.dataset.item.split('.'), o = c.dataset.open !== 'true';
   ED.cs.set(listOf(k)[+i], o); c.dataset.open = o; el.setAttribute('aria-expanded', String(o)); if (o) growAll(c);
@@ -258,24 +279,31 @@ ACT.edSave = async () => {
     return false;
   }
   if (navigator.onLine === false) { draftWrite(area, true); toast(OFFMSG(), 'bad'); return false; }
+  // Freeze exactly what the request sends. Staff can keep editing while the network is busy.
+  const payload = JSON.stringify(body), sent = JSON.parse(payload), editorSession = ED.ui;
   ED.busy = true; const sb = $('#edsave'); if (sb) sb.disabled = true;
   try {
-    const r = await apiFetch(url, { method: 'PUT', headers: J, body: JSON.stringify(body) });
+    const r = await apiFetch(url, { method: 'PUT', headers: J, body: payload });
+    if (ED.ui !== editorSession) return false; // logout or a new editor session while in flight
     if (r.ok) {
       const j = await r.json().catch(() => ({}));
-      if (area === 'pub') { ED.orig = canon(ED.data); ED.pubAt = j.at || ED.pubAt; C = mergeC(DEFAULTS(), Object.assign({}, ED.data, { faculty: ED.data.faculty.map(({ owner, ...f }) => f) })); CONTENT_AT = j.at || Date.now(); }
-      else if (area === 'prof') { ED.profOrig = canon(ED.profile); loadContent(); }
-      else { ED.privOrig = canon(ED.priv); ED.privAt = j.at || ED.privAt; }
+      if (ED.ui !== editorSession) return false;
+      if (area === 'pub') { ED.orig = canon(sent.content); ED.pubAt = j.at || ED.pubAt; C = mergeC(DEFAULTS(), Object.assign({}, sent.content, { faculty: sent.content.faculty.map(({ owner, ...f }) => f) })); CONTENT_AT = j.at || Date.now(); }
+      else if (area === 'prof') { ED.profOrig = canon(sent.profile); loadContent(); }
+      else { ED.privOrig = canon(sent.content); ED.privAt = j.at || ED.privAt; }
       if (ED.conflict === area) ED.conflict = null;
-      ED.saved[area] = j.at || Date.now(); draftClear(area); delete ED.draftOffer[area];
-      ED.expired = false; edMark(); if (route().path === 'editor') { const c = $('#cfl'); if (c) c.remove(); } savedToast(j.at); done = true;
+      ED.saved[area] = j.at || Date.now(); delete ED.draftOffer[area];
+      const pending = dirtyOf()[area]; if (pending) draftWrite(area, true); else draftClear(area);
+      ED.expired = false; edMark(); if (route().path === 'editor' && tabArea(ED.tab) === area) { const c = $('#cfl'); if (c) c.remove(); const d = $('#drf'); if (d) d.remove(); }
+      if (pending) toast(L('પહેલાના ફેરફારો સાચવ્યા — નવા ફેરફારો હજુ સાચવવાના બાકી છે', 'Earlier changes saved — newer changes are still unsaved'), 'ok'); else savedToast(j.at);
+      done = !pending;
     } else if (r.status === 401) { expire(); toast(L('સત્ર પૂરું થયું, ફરી લૉગિન કરો', 'Session expired, log in again'), 'bad'); }
     else if (r.status === 409) { ED.conflict = area; rerender(); const c = $('#cfl'); if (c && c.scrollIntoView) c.scrollIntoView({ block: 'center' }); toast(L('બીજા કોઈએ હમણાં ફેરફાર સાચવ્યા છે', 'Someone else saved changes just now'), 'bad'); }
     else if (r.status === 403) toast(L('આ ભૂમિકાને આની પરવાનગી નથી', 'Your role is not allowed to do this'), 'bad');
     else if (r.status === 413) toast(L('માહિતી ખૂબ મોટી છે', 'The content is too large'), 'bad');
     else toast(L('સાચવી શકાયું નહીં, ફરી પ્રયત્ન કરો', 'Could not save, please try again') + ' (' + r.status + ')', 'bad');
-  } catch (e) { draftWrite(area, true); toast(OFFMSG() + ' · ' + L('સર્વર સાથે જોડાઈ શકાતું નથી', 'Cannot reach the server'), 'bad'); }
-  finally { ED.busy = false; const b = $('#edsave'); if (b) b.disabled = false; }
+  } catch (e) { if (ED.ui === editorSession) { draftWrite(area, true); toast(OFFMSG() + ' · ' + L('સર્વર સાથે જોડાઈ શકાતું નથી', 'Cannot reach the server'), 'bad'); } }
+  finally { if (ED.ui === editorSession) { ED.busy = false; const b = $('#edsave'); if (b) b.disabled = false; } }
   return done;
 };
 /* conflict: offer their version; never merge silently */
@@ -318,10 +346,11 @@ ACT.edRestore = async el => {
 };
 ACT.edLogout = () => {
   closeDlg();
-  const out = async () => {
-    try { await apiFetch('/api/logout', { method: 'POST', headers: J }); } catch (e) { }
+  const out = () => {
+    // The local sign-out must not wait for a remote response.
+    apiFetch('/api/logout', { method: 'POST', headers: J }).catch(() => {});
     ['pub', 'prof', 'priv'].forEach(a => { try { draftClear(a); } catch (e) { } }); // no trainee data left on the device after logout
-    ED.stage = 'login'; ED.user = ED.uid = null; ED.role = ''; ED.data = ED.profile = ED.priv = null; ED.orig = ED.profOrig = ED.privOrig = ''; ED.dirty = false; ED.dirtyA = {}; ED.dirtySince = {}; ED.draftOffer = {}; ED.conflict = null; ED.expired = false; ED.tab = 'about'; ED.ui = uiDef();
+    ED.stage = 'login'; ED.busy = false; ED.user = ED.uid = null; ED.role = ''; ED.data = ED.profile = ED.priv = null; ED.orig = ED.profOrig = ED.privOrig = ''; ED.dirty = false; ED.dirtyA = {}; ED.dirtySince = {}; ED.draftOffer = {}; ED.conflict = null; ED.expired = false; ED.tab = 'about'; ED.ui = uiDef();
     render(); toast(L('લૉગઆઉટ થયા', 'Logged out'), 'ok');
   };
   if (ED.dirty) confirmDlg(L('લૉગઆઉટ?', 'Log out?'), L('ફેરફારો સાચવ્યા નથી — લૉગઆઉટ કરવાથી તે ભૂંસાઈ જશે. પહેલાં સાચવો.', 'You have unsaved changes — logging out will discard them. Save first.'), L('લૉગઆઉટ', 'Log out'), out, null, true); else out();

@@ -6,9 +6,9 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'self' 'unsafe-inline' data:; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https://sds-college-api.shjpatel21.workers.dev; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="theme-color" content="#0e5a62">
-<link rel="manifest" href="/manifest.webmanifest">
-<link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png">
-<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png">
+<link rel="apple-touch-icon" href="./apple-touch-icon.png">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="SDS">
@@ -252,10 +252,31 @@ body.ed-on .unoff{padding:3px 12px;font-size:.8rem;line-height:1.3}
 .imt{width:100%;border-collapse:collapse;font-size:.92rem}.imt th{font-size:.78rem;color:var(--muted);text-align:left;padding:4px}.imt td{padding:6px 4px;border-top:1px solid var(--line);vertical-align:top;overflow-wrap:anywhere}.imt td:first-child{width:5.6em}.imt td:first-child .chip{white-space:normal;text-align:center;border-radius:10px;padding:2px 8px}.imt th:first-child{width:5.6em}.imt small{display:block;color:var(--muted)}.imt small.bad,.imt .bad,.imp p.bad{color:var(--bad)}.imt small.warnt{color:#7c4d05}.imt tr.st-err td,.imt tr.st-nf td{background:#fff8f7}.imt tr.st-dupf td,.imt tr.st-skip td{opacity:.7}.imt .imc{margin:0 0 2px}
 .bi.x1,.fbar.x1{grid-template-columns:1fr}
 .dlg-ctl{display:inline-flex;align-items:center;gap:6px}.dlg-h .seg,.pv-bar .seg{border-color:var(--line)}.dlg-h .seg button,.pv-bar .seg button{color:var(--ink)}.dlg-h .seg button[aria-pressed=true],.pv-bar .seg button[aria-pressed=true]{background:var(--saf);color:#1b1200}.pv-lang{margin-left:auto}
+/* Interaction polish: visible focus on light and dark surfaces, without changing layout. */
+:focus-visible{outline-color:var(--teal)}
+.hdr :focus-visible,.unoff :focus-visible,.hero :focus-visible,.foot :focus-visible{outline-color:#ffd37a}
+.seg button:focus-visible{outline-offset:-3px}
+.seg button[aria-pressed=true]:focus-visible{outline-color:var(--teal2)}
+.item .ih:focus-visible{outline-color:var(--teal)}
+.side a:focus-visible{outline-offset:-3px}
+.side a[aria-current=page]:focus-visible{outline-color:#ffd37a}
+.hero a.btn.saf:focus-visible{outline-offset:-4px;outline-color:var(--teal2)}
+@media(hover:hover) and (pointer:fine){
+  .side a:not([aria-current=page]):hover{background:var(--tint);border-color:#c6dcdc}
+  .btn:not(:disabled):hover{box-shadow:inset 0 0 0 1px currentColor}
+  .seg button:not([aria-pressed=true]):hover{background:#ffffff20}
+  .dlg-h .seg button:not([aria-pressed=true]):hover,.pv-bar .seg button:not([aria-pressed=true]):hover{background:var(--tint)}
+}
+/* Keep controls reachable on short desktop viewports and mobile browser chrome changes. */
+@media(min-width:900px) and (max-height:700px){#top,.side{position:static}.side{min-height:0}}
+@supports(height:100dvh){dialog{max-height:90dvh}dialog.sheet{max-height:85dvh}}
+html[data-saver=on] .hero::before{display:none}
+html[data-saver=on] .skel{animation:none;background:#ece6d8}
+@media(forced-colors:active){:focus-visible{outline-color:Highlight!important}.side a[aria-current=page],.seg button[aria-pressed=true]{border:2px solid Highlight}}
 </style>
 </head>
 <body>
-<a class="skip" href="#main">Skip to main content</a>
+<a class="skip" href="#main" data-act="skip">Skip to main content</a>
 <div id="top"><div class="unoff" id="unoff"></div><header class="hdr" id="hdr"></header><div class="ajrakh" aria-hidden="true"></div></div>
 <div class="shell" id="shell"><nav class="side" id="side" aria-label="Menu"></nav><main id="main" tabindex="-1"><noscript><p>કૃપા કરીને JavaScript ચાલુ કરો.<br>Please enable JavaScript to view this site.</p></noscript></main></div>
 <footer class="foot" id="foot"></footer>
@@ -297,9 +318,18 @@ const OFFICIAL = 'https://sdsbedcollege.org/';
 const NAV = [['', 'home', 'મુખ્ય પાનું', 'Home'], ['about', 'info', 'પરિચય', 'About'], ['courses', 'book', 'અભ્યાસક્રમ (B.Ed)', 'B.Ed programme'], ['admission', 'cap', 'પ્રવેશ', 'Admission'], ['faculty', 'users', 'અધ્યાપકો', 'Faculty'], ['facilities', 'home', 'સુવિધાઓ', 'Facilities'], ['notices', 'bell', 'સૂચનાઓ', 'Notices'], ['events', 'clock', 'કાર્યક્રમો', 'Events'], ['results', 'star', 'પરિણામ', 'Results'], ['links', 'ext', 'ઉપયોગી કડીઓ', 'Useful links'], ['contact', 'phone', 'સંપર્ક', 'Contact']];
 const V = Object.create(null);
 const ALIAS = { enquiry: 'contact', grievance: 'contact' };
-function route() { const h = decodeURIComponent((location.hash || '#/').replace(/^#\/?/, '')); const [p, q] = h.split('?'); return { path: p.replace(/\/$/, ''), q: q || '' }; }
+function route() {
+  const raw = (location.hash || '#/').replace(/^#\/?/, '');
+  try { const [p, q] = decodeURIComponent(raw).split('?'); return { path: p.replace(/\/$/, ''), q: q || '' }; }
+  catch (e) { return { path: raw, q: '' }; } // malformed percent encoding: let the router use its ordinary home fallback
+}
 function go(p) { if (location.hash === '#/' + p) render(); else location.hash = '#/' + p; }
 const SITE_TITLE = () => L('શ્રી એસ. ડી. શેઠિયા બી.એડ. કૉલેજ, મુન્દ્રા · પરીક્ષણ આવૃત્તિ', 'Shree S. D. Shethia College of Education, Mundra · Testing version');
+function pageTitle(path) {
+  const item = NAV.find(n => n[0] === path);
+  const name = path === 'editor' ? (typeof ED !== 'undefined' && ED.stage === 'edit' ? L('સ્ટાફ વિભાગ', 'Staff area') : L('સ્ટાફ લૉગિન', 'Staff login')) : item && path ? L(item[2], item[3]) : '';
+  return (name ? name + ' · ' : '') + SITE_TITLE();
+}
 function render() {
   let { path } = route(); path = ALIAS[path] || path;
   if (!(path in V)) { path = ''; try { history.replaceState(null, '', '#/'); lastHash = '#/'; } catch (e) { } }
@@ -308,21 +338,23 @@ function render() {
   const sk = $('.skip'); if (sk) sk.textContent = L('મુખ્ય વિભાગ પર જાઓ', 'Skip to main content');
   renderHeader(); renderNav(path); renderFoot();
   $('#main').innerHTML = V[path]();
-  document.title = SITE_TITLE();
+  document.title = pageTitle(path);
   if (typeof edPost === 'function') edPost();
 }
 const rerender = () => { const y = window.scrollY; render(); window.scrollTo(0, y); };
-const seg = (opts, cur, act, lab) => `<span class="seg" role="group" aria-label="${esc(lab)}">${opts.map(([v, t]) => `<button type="button" data-act="${act}" data-v="${v}" aria-pressed="${cur === v}">${t}</button>`).join('')}</span>`;
+const seg = (opts, cur, act, lab) => `<span class="seg" role="group" aria-label="${esc(lab)}">${opts.map(([v, t, name]) => `<button type="button" data-act="${act}" data-v="${v}" aria-pressed="${cur === v}"${name ? ` aria-label="${esc(t + ' — ' + name)}"` : ''}>${t}</button>`).join('')}</span>`;
+const LANGSEG = () => seg([['gu', 'ગુજ', L('ગુજરાતી', 'Gujarati')], ['en', 'EN', L('અંગ્રેજી', 'English')]], SES.lang, 'lang', L('ભાષા', 'Language'));
+const TEXTSEG = () => seg([['s', L('અ', 'A'), L('નાના અક્ષર', 'Small text')], ['m', L('અ+', 'A+'), L('સામાન્ય અક્ષર', 'Standard text')], ['l', L('અ++', 'A++'), L('મોટા અક્ષર', 'Large text')]], SES.ts, 'ts', L('અક્ષર કદ', 'Text size'));
 function monogram(sz = 40) { return `<svg class="mono" width="${sz}" height="${sz}" viewBox="0 0 48 48" role="img" aria-label="${L('એસ.ડી.એસ. પ્રતીક', 'SDS monogram')}"><circle cx="24" cy="24" r="22" fill="#fff" stroke="#e58e26" stroke-width="2"/><circle cx="24" cy="24" r="18" fill="none" stroke="#0e5a62" stroke-width="1" stroke-dasharray="1.5 2.5"/><text x="24" y="29" text-anchor="middle" font-family="Georgia,serif" font-weight="700" font-size="14" fill="#0e5a62">SDS</text></svg>`; }
 function renderHeader() {
   if (route().path === 'editor') {
     $('#unoff').innerHTML = `<b>${L('પરીક્ષણ આવૃત્તિ', 'Testing version')}</b>`;
-    $('#hdr').innerHTML = `<a class="brand" href="#/" aria-label="${L('સાઇટ પર જાઓ', 'Go to the site')}">${monogram(34)}<span><span class="t">${L('એસ.ડી.એસ. કૉલેજ', 'SDS College')}</span>${typeof ED !== 'undefined' && ED.stage === 'edit' && ED.role ? `<span class="s" id="rolechip">${esc(chipTxt())}</span>` : ''}</span></a><div class="hctl">${seg([['gu', 'ગુજ'], ['en', 'EN']], SES.lang, 'lang', L('ભાષા', 'Language'))}</div>`;
+    $('#hdr').innerHTML = `<a class="brand" href="#/" aria-label="${L('સાઇટ પર જાઓ', 'Go to the site')}">${monogram(34)}<span><span class="t">${L('એસ.ડી.એસ. કૉલેજ', 'SDS College')}</span>${typeof ED !== 'undefined' && ED.stage === 'edit' && ED.role ? `<span class="s" id="rolechip">${esc(chipTxt())}</span>` : ''}</span></a><div class="hctl">${LANGSEG()}</div>`;
     return;
   }
   $('#unoff').innerHTML = `<b>${L('પરીક્ષણ આવૃત્તિ — આ કૉલેજની સત્તાવાર વેબસાઇટ હજી નથી; માહિતી અધૂરી હોઈ શકે', 'Testing version — not yet the college’s official website; information may be incomplete')}</b> · <a href="${OFFICIAL}" target="_blank" rel="noopener noreferrer">${L('સત્તાવાર વેબસાઇટ', 'Official website')}</a>`;
   $('#hdr').innerHTML = `<a class="brand" href="#/">${monogram(42)}<span><span class="t">${L('શ્રી એસ. ડી. શેઠિયા બી.એડ. કૉલેજ', 'Shree S. D. Shethia College of Education')}</span><span class="s">${L('મુન્દ્રા · કચ્છ', 'Mundra · Kachchh')}</span></span></a>
-  <div class="hctl">${seg([['gu', 'ગુજ'], ['en', 'EN']], SES.lang, 'lang', L('ભાષા', 'Language'))}${seg([['s', L('અ', 'A')], ['m', L('અ+', 'A+')], ['l', L('અ++', 'A++')]], SES.ts, 'ts', L('અક્ષર કદ', 'Text size'))}
+  <div class="hctl">${LANGSEG()}${TEXTSEG()}
   <a class="btn sm off" href="${OFFICIAL}" target="_blank" rel="noopener noreferrer">${icon('ext')} ${L('સત્તાવાર વેબસાઇટ', 'Official website')}</a></div>`;
 }
 function renderNav(path) {
@@ -337,8 +369,14 @@ function renderFoot() {
   <div class="small"><a class="stafflink" href="#/editor">${L('સ્ટાફ લૉગિન', 'Staff login')}</a></div></div>`;
 }
 ACT.retryContent = () => { CONTENT_STATE = 'loading'; rerender(); loadContent(); };
+/* The native #main fragment would be interpreted as a page by our hash router. */
+ACT.skip = () => {
+  const main = $('#main'), top = $('#top');
+  main.focus({ preventScroll: true });
+  const cover = getComputedStyle(top).position === 'sticky' ? top.offsetHeight : 0;
+  window.scrollTo({ top: Math.max(0, main.getBoundingClientRect().top + window.scrollY - cover - 12), behavior: 'instant' });
+};
 /* ---- language switch: re-render in place; typed values, focus, open cards, tab, scroll and an open dialog survive ---- */
-const LANGSEG = () => seg([['gu', 'ગુજ'], ['en', 'EN']], SES.lang, 'lang', L('ભાષા', 'Language'));
 const fkey = el => el.id && !/^e\d+$/.test(el.id) ? '#' + el.id : el.dataset.p ? 'p:' + el.dataset.p : el.dataset.m ? 'm:' + el.dataset.m + ':' + (el.dataset.s || '') : el.name ? el.name + (el.type === 'radio' ? '=' + el.value : '') : '';
 const FIELDS = ':is(input,textarea,select)';
 function snapUi() {
@@ -369,9 +407,14 @@ ACT.lang = el => {
   $$('#toasts .toast:not(.undo), #dlg .toast').forEach(t => t.remove());
   $$('#toasts .toast.undo').forEach(t => { const sp = t.querySelector('span'), b = t.querySelector('button'); if (sp) sp.textContent = UNDO && UNDO.t === t && UNDO.mf ? UNDO.mf() : L('છેલ્લો ફેરફાર થયો', 'Last change made'); if (b) b.textContent = L('પાછું લાવો', 'Undo'); });
   if (typeof langPv === 'function') langPv();
-  const t = $('#hdr [data-act=lang][data-v="' + v + '"]'); if (t && onToggle && !wasDlg) t.focus({ preventScroll: true });
+  const t = $((wasDlg && d.open ? '#dlg' : '#hdr') + ' [data-act=lang][data-v="' + v + '"]'); if (t && onToggle) t.focus({ preventScroll: true });
 };
-ACT.ts = el => { SES.ts = /^[sml]$/.test(el.dataset.v) ? el.dataset.v : 'm'; saveSession(); rerender(); };
+ACT.ts = el => {
+  SES.ts = /^[sml]$/.test(el.dataset.v) ? el.dataset.v : 'm'; saveSession();
+  document.documentElement.dataset.ts = SES.ts;
+  $$('[data-act=ts]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.v === SES.ts)));
+  // No page rebuild: the focused control, typed values and eligibility result remain intact.
+};
 function toast(msg, kind = '') {
   const d = $('#dlg'); let box;
   if (d.open) { box = d.querySelector('.dlg-toasts'); if (!box) { box = document.createElement('div'); box.className = 'dlg-toasts'; box.setAttribute('role', 'status'); d.appendChild(box); } } else box = $('#toasts');
@@ -394,6 +437,7 @@ let confirmFn = null, cancelFn = null;
 function confirmDlg(title, text, ok, fn, cancel, danger) {
   confirmFn = fn; cancelFn = cancel || null;
   openDlg(esc(title), `<p>${esc(text)}</p>`, `<button class="btn ghost" data-act="confirmNo">${L('રદ કરો', 'Cancel')}</button><button class="btn ${danger ? 'danger' : 'pri'}" data-act="confirmOk">${esc(ok)}</button>`);
+  if (danger) $('#dlg [data-act=confirmNo]').focus();
 }
 ACT.confirmOk = () => { const f = confirmFn; confirmFn = cancelFn = null; closeDlg(); if (f) f(); };
 ACT.confirmNo = () => { const f = cancelFn; confirmFn = cancelFn = null; closeDlg(); if (f) f(); };
@@ -408,7 +452,8 @@ function wireEvents() {
   $('#dlg').addEventListener('click', e => { if (e.target === $('#dlg')) closeDlg(); });
   window.addEventListener('hashchange', () => {
     if (typeof navGuard === 'function' && navGuard(lastHash, location.hash)) return;
-    lastHash = location.hash; closeDlg(); render(); window.scrollTo(0, 0);
+    lastHash = location.hash; closeDlg(); render(); window.scrollTo({ top: 0, behavior: 'instant' });
+    $('#main').focus({ preventScroll: true });
   });
 }
 /* ui helpers */
@@ -425,10 +470,18 @@ const getTok = () => { try { return localStorage.getItem(TOK_KEY) || ''; } catch
 const setTok = t => { try { t ? localStorage.setItem(TOK_KEY, t) : localStorage.removeItem(TOK_KEY); } catch (e) { } };
 async function apiFetch(path, opts = {}) {
   const headers = Object.assign({}, opts.headers || {}); const t = getTok(); if (t) headers.Authorization = 'Bearer ' + t;
-  const r = await fetch(API_BASE + path, Object.assign({}, opts, { headers, credentials: API_BASE ? 'omit' : 'same-origin' }));
-  if (path === '/api/login' && r.ok) { try { const j = await r.clone().json(); if (j.token) setTok(j.token); } catch (e) { } }
-  if (path === '/api/logout') setTok('');
-  return r;
+  // End the local session even when the device is offline or the API is unreachable.
+  // Send the captured token with a best-effort logout request, but never persist it again.
+  let logoutTimer;
+  if (path === '/api/logout') {
+    setTok('');
+    if (!opts.signal) { const ctl = new AbortController(); logoutTimer = setTimeout(() => ctl.abort(), 3000); opts = Object.assign({}, opts, { signal: ctl.signal }); }
+  }
+  try {
+    const r = await fetch(API_BASE + path, Object.assign({}, opts, { headers, credentials: API_BASE ? 'omit' : 'same-origin' }));
+    if (path === '/api/login' && r.ok) { try { const j = await r.clone().json(); if (j.token) setTok(j.token); } catch (e) { } }
+    return r;
+  } finally { clearTimeout(logoutTimer); }
 }
 /* ===== CONTENT: built-in defaults (facts from docs/00-brief.md only) + live content merged over them ===== */
 const LS0 = (gu = '', en = '') => ({ gu, en });
@@ -705,8 +758,8 @@ V.editor = () => {
   ED.ui.det = '';
   return `<div class="ed tab-${tab[0]}">${offBar()}${h1(ED.role === 'admin' ? L('સાઇટ અને સ્ટાફ માહિતી', 'Site and staff data') : L('સ્ટાફ વિભાગ', 'Staff area'))}
   ${ED.expired ? `<div class="alert" role="alert">${L('સત્ર પૂરું થયું — ફરી લૉગિન કરો. તમે લખેલી માહિતી સલામત છે.', 'Session expired — log in again. What you typed is kept.')}</div>${loginForm()}` : ''}
-  <div class="tabs" role="tablist" aria-label="${L('વિભાગો', 'Sections')}">${tabs.map(t => `<button type="button" role="tab" data-act="edTab" data-v="${t[0]}" data-dirty="${!!dd[tabArea(t[0])]}" aria-selected="${t[0] === tab[0]}">${L(t[1], t[2])}</button>`).join('')}</div>
-  <h2 class="sec">${L(tab[1], tab[2])}</h2>${draftBanner(tabArea(tab[0]))}${conflictBox(tabArea(tab[0]))}${SEC[tab[0]]()}
+  <div class="tabs" role="tablist" aria-label="${L('વિભાગો', 'Sections')}">${tabs.map(t => `<button type="button" role="tab" id="edtab-${t[0]}" aria-controls="edpanel-${t[0]}" tabindex="${t[0] === tab[0] ? 0 : -1}" data-act="edTab" data-v="${t[0]}" data-dirty="${!!dd[tabArea(t[0])]}" aria-selected="${t[0] === tab[0]}">${L(t[1], t[2])}</button>`).join('')}</div>
+  ${tabs.map(t => t[0] === tab[0] ? `<div role="tabpanel" id="edpanel-${t[0]}" aria-labelledby="edtab-${t[0]}" tabindex="0"><h2 class="sec">${L(t[1], t[2])}</h2>${draftBanner(tabArea(t[0]))}${conflictBox(tabArea(t[0]))}${SEC[t[0]]()}</div>` : `<div role="tabpanel" id="edpanel-${t[0]}" aria-labelledby="edtab-${t[0]}" hidden></div>`).join('')}
   ${barHtml()}</div>`;
 };
 /* the fixed bottom bar: Save (+ state + last saved time), the 2-minute reminder, and the ⋯ sheet button */
@@ -753,7 +806,7 @@ async function edLoad(resume) {
   ED.data = ED.profile = ED.priv = null;
   if (ED.role === 'admin') await pubLoad(); else await profLoad();
   await privLoad();
-  ED.uid = ED.user; ED.stage = 'edit'; ED.expired = false; ED.conflict = null; ED.dirty = false; ED.dirtyA = {}; ED.dirtySince = {}; ED.draftOffer = {};
+  ED.uid = ED.user; ED.stage = 'edit'; ED.busy = false; ED.expired = false; ED.conflict = null; ED.dirty = false; ED.dirtyA = {}; ED.dirtySince = {}; ED.draftOffer = {};
   ED.saved = { priv: ED.privAt, pub: ED.pubAt };
   ED.tab = (resume && lastTab()) || tabsFor(ED.role)[0][0]; ED.examId = ''; ED.attDate = today(); ED.ui = uiDef();
   restoreFilter(); draftCheck();
@@ -780,7 +833,28 @@ FORMS.login = async (f, d) => {
   finally { const b = $('#lbtn'); if (b) b.disabled = false; }
 };
 ACT.pwEye = el => { const i = $('#lpw'); if (!i) return; const show = i.type === 'password'; i.type = show ? 'text' : 'password'; el.setAttribute('aria-pressed', String(show)); el.setAttribute('aria-label', show ? L('પાસવર્ડ છુપાવો', 'Hide password') : L('પાસવર્ડ બતાવો', 'Show password')); };
-ACT.edTab = el => { ED.tab = el.dataset.v; ED.ui.attSum = false; rememberTab(); render(); window.scrollTo({ top: 0, behavior: 'instant' }); };
+ACT.edTab = el => {
+  ED.tab = el.dataset.v; ED.ui.attSum = false; rememberTab(); render(); window.scrollTo({ top: 0, behavior: 'instant' });
+  // render() replaces the tab buttons, so transfer focus to the new selected tab.
+  const selected = $('.tabs [aria-selected=true]'); if (selected) selected.focus({ preventScroll: true });
+};
+/* Manual-activation tab list: arrow keys move focus; Enter/Space selects via the native button click. */
+document.addEventListener('keydown', e => {
+  const el = e.target; if (e.isComposing || !el.matches || !el.matches('.tabs [role=tab]')) return;
+  const tabs = $$('[role=tab]', el.closest('.tabs')), i = tabs.indexOf(el);
+  let next;
+  if (e.key === 'ArrowRight') next = tabs[(i + 1) % tabs.length];
+  else if (e.key === 'ArrowLeft') next = tabs[(i + tabs.length - 1) % tabs.length];
+  else if (e.key === 'Home') next = tabs[0];
+  else if (e.key === 'End') next = tabs[tabs.length - 1];
+  else return;
+  e.preventDefault(); tabs.forEach(t => t.tabIndex = t === next ? 0 : -1);
+  next.focus({ preventScroll: true }); next.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+});
+document.addEventListener('focusout', e => {
+  const list = e.target.closest && e.target.closest('.tabs[role=tablist]');
+  if (list && (!e.relatedTarget || !list.contains(e.relatedTarget))) $$('[role=tab]', list).forEach(t => t.tabIndex = t.getAttribute('aria-selected') === 'true' ? 0 : -1);
+});
 ACT.edToggle = el => {
   const c = el.closest('.item'), [k, i] = c.dataset.item.split('.'), o = c.dataset.open !== 'true';
   ED.cs.set(listOf(k)[+i], o); c.dataset.open = o; el.setAttribute('aria-expanded', String(o)); if (o) growAll(c);
@@ -830,24 +904,31 @@ ACT.edSave = async () => {
     return false;
   }
   if (navigator.onLine === false) { draftWrite(area, true); toast(OFFMSG(), 'bad'); return false; }
+  // Freeze exactly what the request sends. Staff can keep editing while the network is busy.
+  const payload = JSON.stringify(body), sent = JSON.parse(payload), editorSession = ED.ui;
   ED.busy = true; const sb = $('#edsave'); if (sb) sb.disabled = true;
   try {
-    const r = await apiFetch(url, { method: 'PUT', headers: J, body: JSON.stringify(body) });
+    const r = await apiFetch(url, { method: 'PUT', headers: J, body: payload });
+    if (ED.ui !== editorSession) return false; // logout or a new editor session while in flight
     if (r.ok) {
       const j = await r.json().catch(() => ({}));
-      if (area === 'pub') { ED.orig = canon(ED.data); ED.pubAt = j.at || ED.pubAt; C = mergeC(DEFAULTS(), Object.assign({}, ED.data, { faculty: ED.data.faculty.map(({ owner, ...f }) => f) })); CONTENT_AT = j.at || Date.now(); }
-      else if (area === 'prof') { ED.profOrig = canon(ED.profile); loadContent(); }
-      else { ED.privOrig = canon(ED.priv); ED.privAt = j.at || ED.privAt; }
+      if (ED.ui !== editorSession) return false;
+      if (area === 'pub') { ED.orig = canon(sent.content); ED.pubAt = j.at || ED.pubAt; C = mergeC(DEFAULTS(), Object.assign({}, sent.content, { faculty: sent.content.faculty.map(({ owner, ...f }) => f) })); CONTENT_AT = j.at || Date.now(); }
+      else if (area === 'prof') { ED.profOrig = canon(sent.profile); loadContent(); }
+      else { ED.privOrig = canon(sent.content); ED.privAt = j.at || ED.privAt; }
       if (ED.conflict === area) ED.conflict = null;
-      ED.saved[area] = j.at || Date.now(); draftClear(area); delete ED.draftOffer[area];
-      ED.expired = false; edMark(); if (route().path === 'editor') { const c = $('#cfl'); if (c) c.remove(); } savedToast(j.at); done = true;
+      ED.saved[area] = j.at || Date.now(); delete ED.draftOffer[area];
+      const pending = dirtyOf()[area]; if (pending) draftWrite(area, true); else draftClear(area);
+      ED.expired = false; edMark(); if (route().path === 'editor' && tabArea(ED.tab) === area) { const c = $('#cfl'); if (c) c.remove(); const d = $('#drf'); if (d) d.remove(); }
+      if (pending) toast(L('પહેલાના ફેરફારો સાચવ્યા — નવા ફેરફારો હજુ સાચવવાના બાકી છે', 'Earlier changes saved — newer changes are still unsaved'), 'ok'); else savedToast(j.at);
+      done = !pending;
     } else if (r.status === 401) { expire(); toast(L('સત્ર પૂરું થયું, ફરી લૉગિન કરો', 'Session expired, log in again'), 'bad'); }
     else if (r.status === 409) { ED.conflict = area; rerender(); const c = $('#cfl'); if (c && c.scrollIntoView) c.scrollIntoView({ block: 'center' }); toast(L('બીજા કોઈએ હમણાં ફેરફાર સાચવ્યા છે', 'Someone else saved changes just now'), 'bad'); }
     else if (r.status === 403) toast(L('આ ભૂમિકાને આની પરવાનગી નથી', 'Your role is not allowed to do this'), 'bad');
     else if (r.status === 413) toast(L('માહિતી ખૂબ મોટી છે', 'The content is too large'), 'bad');
     else toast(L('સાચવી શકાયું નહીં, ફરી પ્રયત્ન કરો', 'Could not save, please try again') + ' (' + r.status + ')', 'bad');
-  } catch (e) { draftWrite(area, true); toast(OFFMSG() + ' · ' + L('સર્વર સાથે જોડાઈ શકાતું નથી', 'Cannot reach the server'), 'bad'); }
-  finally { ED.busy = false; const b = $('#edsave'); if (b) b.disabled = false; }
+  } catch (e) { if (ED.ui === editorSession) { draftWrite(area, true); toast(OFFMSG() + ' · ' + L('સર્વર સાથે જોડાઈ શકાતું નથી', 'Cannot reach the server'), 'bad'); } }
+  finally { if (ED.ui === editorSession) { ED.busy = false; const b = $('#edsave'); if (b) b.disabled = false; } }
   return done;
 };
 /* conflict: offer their version; never merge silently */
@@ -890,10 +971,11 @@ ACT.edRestore = async el => {
 };
 ACT.edLogout = () => {
   closeDlg();
-  const out = async () => {
-    try { await apiFetch('/api/logout', { method: 'POST', headers: J }); } catch (e) { }
+  const out = () => {
+    // The local sign-out must not wait for a remote response.
+    apiFetch('/api/logout', { method: 'POST', headers: J }).catch(() => {});
     ['pub', 'prof', 'priv'].forEach(a => { try { draftClear(a); } catch (e) { } }); // no trainee data left on the device after logout
-    ED.stage = 'login'; ED.user = ED.uid = null; ED.role = ''; ED.data = ED.profile = ED.priv = null; ED.orig = ED.profOrig = ED.privOrig = ''; ED.dirty = false; ED.dirtyA = {}; ED.dirtySince = {}; ED.draftOffer = {}; ED.conflict = null; ED.expired = false; ED.tab = 'about'; ED.ui = uiDef();
+    ED.stage = 'login'; ED.busy = false; ED.user = ED.uid = null; ED.role = ''; ED.data = ED.profile = ED.priv = null; ED.orig = ED.profOrig = ED.privOrig = ''; ED.dirty = false; ED.dirtyA = {}; ED.dirtySince = {}; ED.draftOffer = {}; ED.conflict = null; ED.expired = false; ED.tab = 'about'; ED.ui = uiDef();
     render(); toast(L('લૉગઆઉટ થયા', 'Logged out'), 'ok');
   };
   if (ED.dirty) confirmDlg(L('લૉગઆઉટ?', 'Log out?'), L('ફેરફારો સાચવ્યા નથી — લૉગઆઉટ કરવાથી તે ભૂંસાઈ જશે. પહેલાં સાચવો.', 'You have unsaved changes — logging out will discard them. Save first.'), L('લૉગઆઉટ', 'Log out'), out, null, true); else out();
@@ -1492,6 +1574,8 @@ ACT.detDel = el => { ED.ui.det = ''; viewPop(); delTrainee(el.dataset.s); render
 const DRKEY = a => `sds.draft.${ED.uid || ED.user}.${a}`;
 const areaData = a => a === 'priv' ? ED.priv : a === 'pub' ? ED.data : ED.profile;
 const areaAt = a => a === 'priv' ? ED.privAt : a === 'pub' ? ED.pubAt : 0;
+// The draft's server version, not the phone's clock, tells us whether it can be restored safely.
+const staleDraft = (a, d) => a !== 'prof' && (typeof d.base !== 'number' || d.base !== areaAt(a));
 const DW = {};
 function draftWrite(a, force) {
   if (ED.draftOffer[a]) return; const data = areaData(a); if (!data) return;
@@ -1505,7 +1589,7 @@ function draftCheck() {
     if (!d || !d.data || !(d.at > 0)) { if (d) draftClear(a); continue; }
     let norm, cur = a === 'priv' ? ED.privOrig : a === 'pub' ? ED.orig : ED.profOrig;
     try { norm = canon(a === 'priv' ? normPriv(d.data) : a === 'pub' ? normalize(d.data) : fillItem(PROFT(), d.data)); } catch (e) { draftClear(a); continue; }
-    if (norm === cur || !(d.at > areaAt(a))) { draftClear(a); continue; }
+    if (norm === cur) { draftClear(a); continue; }
     ED.draftOffer[a] = d;
   }
 }
@@ -1513,9 +1597,14 @@ function draftTick() {
   if (ED.stage !== 'edit' || ED.busy) return; const d = dirtyOf();
   for (const a of ['pub', 'prof', 'priv']) { if (!areaData(a)) continue; if (d[a]) draftWrite(a); else if (!ED.draftOffer[a] && DW[a] !== null) draftClear(a); }
 }
-const draftBanner = a => { const o = ED.draftOffer[a]; return o ? `<div class="alert info" role="alert" id="drf"><b>${L('સાચવ્યા વગરના ફેરફારો મળ્યા — પાછા લાવો?', 'Unsaved changes found — restore?')}</b><br><span class="small">${esc(fmtDT(o.at))}</span><div class="row mt"><button type="button" class="btn pri" data-act="drRestore" data-area="${a}">${L('પાછા લાવો', 'Restore')}</button><button type="button" class="btn" data-act="drDiscard" data-area="${a}">${L('કાઢી નાખો', 'Discard')}</button></div></div>` : ''; };
+const draftBanner = a => {
+  const o = ED.draftOffer[a]; if (!o) return '';
+  const stale = staleDraft(a, o);
+  return `<div class="alert info" role="alert" id="drf"><b>${stale ? L('જૂનો ડ્રાફ્ટ મળ્યો', 'An older draft was found') : L('સાચવ્યા વગરના ફેરફારો મળ્યા — પાછા લાવો?', 'Unsaved changes found — restore?')}</b><br><span class="small">${esc(fmtDT(o.at))}</span>${stale ? `<p class="small">${L('સર્વર પર માહિતી બદલાઈ છે. નવા ફેરફારો ભૂંસાઈ ન જાય તે માટે જૂનો ડ્રાફ્ટ પાછો લાવી શકાતો નથી. હાલની માહિતીમાં તમારા ફેરફારો ફરી લખો.', 'The server data has changed. Restoring this draft could overwrite newer changes, so re-enter your edits on the current version.')}</p>` : ''}<div class="row mt">${stale ? '' : `<button type="button" class="btn pri" data-act="drRestore" data-area="${a}">${L('પાછા લાવો', 'Restore')}</button>`}<button type="button" class="btn" data-act="drDiscard" data-area="${a}">${L('કાઢી નાખો', 'Discard')}</button></div></div>`;
+};
 ACT.drRestore = el => {
   const a = el.dataset.area, o = ED.draftOffer[a]; if (!o) return;
+  if (staleDraft(a, o)) { render(); toast(L('જૂનો ડ્રાફ્ટ સુરક્ષિત રીતે પાછો લાવી શકાતો નથી', 'This older draft cannot be safely restored'), 'bad'); return; }
   try { if (a === 'priv') { ED.priv = normPriv(o.data); ED.bad = {}; } else if (a === 'pub') ED.data = normalize(o.data); else ED.profile = fillItem(PROFT(), o.data); } catch (e) { toast(L('ડ્રાફ્ટ ખુલ્યો નહીં', 'Could not open the draft'), 'bad'); return; }
   delete ED.draftOffer[a]; DW[a] = null; edMark(); render(); toast(L('ડ્રાફ્ટ પાછો આવ્યો — “સાચવો” દબાવો', 'Draft restored — press Save'), 'ok');
 };

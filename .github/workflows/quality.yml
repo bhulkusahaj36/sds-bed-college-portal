@@ -1,0 +1,27 @@
+name: Portal quality checks
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  quality:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Validate generated website and schemas
+        run: npm test
+      - name: Install pinned browser test tooling
+        run: npm install --no-save --package-lock=false playwright@1.62.1
+      - name: Install Chromium and system libraries
+        run: npx playwright install --with-deps chromium
+      - name: Run mocked bilingual and navigation checks
+        run: npm run test:navigation

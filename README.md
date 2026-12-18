@@ -22,6 +22,14 @@ node dev-server.js                                                              
 Opened as a plain file (`file://`) the site works without the API and shows the built-in defaults.
 
 ## Tests
+
+Start with `npm test`: credential-free checks for valid/deterministic builds, testing status, PWA paths, and data schema boundaries, local logout, API permissions, and concurrent-save/draft regressions. Run `npm run build` after editing sources before testing.
+
+See [AGENTS.md](AGENTS.md) and [the continuous quality roadmap](docs/agent-quality-roadmap.md) for specialist ownership, safeguards, and release review.
+
+The mocked browser suite covers all public routes in both languages and keyboard interactions: install Playwright and Chromium, then run `npm run test:navigation`. It intercepts every network request and uses synthetic test data.
+
+Additional local staff-flow tests use synthetic accounts (never production data):
 ```
 . /path/to/qa-env.sh      # exports QA_ADMIN_ID/PW, QA_PROF_ID/PW, QA_PROF2_ID/PW (never commit it)
 node qa/qa-site.js        # public site + admin editor
