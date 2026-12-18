@@ -2,6 +2,8 @@
   "name": "sds-bed-college-portal",
   "private": true,
   "scripts": {
+    "setup": "node tools/setup-local.js",
+    "start": "node tools/start-local.js",
     "build": "sh build/parts/build.sh",
     "dev": "node dev-server.js",
     "dev:api": "cd worker && npx wrangler dev --port 8788 --local",

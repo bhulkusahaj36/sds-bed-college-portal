@@ -14,12 +14,26 @@ All editable text is shown as escaped text (never as HTML); links are only accep
 
 Roles: **admin** edits all public content and the staff data; **professor** edits only his own faculty entry (My profile) and the staff data (Trainees, Attendance, Marks). Staff data is private: it is never in `/api/content`, never on the public site, and `/api/private` needs a login.
 
-## Run locally
-```
-cd worker && npx wrangler dev --port 8788 --local --persist-to "$(mktemp -d)"     # the Worker; test users come from worker/.dev.vars
-node dev-server.js                                                               # http://localhost:8787 (second terminal)
-```
-Opened as a plain file (`file://`) the site works without the API and shows the built-in defaults.
+## Run locally (computer and phone)
+Needs Node.js 20 or newer. Works on Windows, macOS and Linux.
+
+1. **One-time setup.** This installs the Worker tools and asks you to create your own **local** test logins (ID, role, password). They are saved hashed in `worker/.dev.vars`, which is git-ignored; they are not the live site's logins.
+   ```
+   npm run setup
+   ```
+2. **Start.** This runs the Worker and the site together; stop with Ctrl+C. Local data is kept in `worker/.wrangler/local-data`.
+   ```
+   npm start
+   ```
+3. **On this computer**, open http://localhost:8787.
+4. **On a phone**, connect it to the **same Wi-Fi** and open the `http://<IP>:8787` address that `npm start` prints.
+   - Windows asks once to allow Node.js through the firewall: allow it on **private networks**.
+   - On a phone over plain `http://`, the WhatsApp Share button copies the text instead, because phones only allow sharing on `https://` sites. On the live GitHub Pages site, Share works normally.
+   - Login, attendance, marks and import all work over Wi-Fi. The local server presents phone requests to the local Worker as `localhost`, so the Worker's origin check accepts them; this is local only.
+
+Opened as a plain file (`file://`), the site works without the API and shows the built-in defaults.
+
+The live site needs none of this: open `https://bhulkusahaj36.github.io/sds-bed-college-portal/` on any phone.
 
 ## Tests
 
