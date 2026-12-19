@@ -30,3 +30,4 @@
 - Public site: one-tap Call, WhatsApp and Email buttons on Contact and Home (built from the number and email the editor saved); "New" chip on recent notices.
 - The testing banner is shorter on phones (same text).
 - On a slow connection the site shows loading placeholders, a "Try again" button if loading fails, and repeat visits open instantly from the saved copy.
+- The professor's date inputs show the date in words underneath; new users see a "First steps" card on Today; the keyboard shows Done on the last mark and trainee field.

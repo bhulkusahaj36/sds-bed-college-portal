@@ -64,7 +64,7 @@ function stCard(i) {
   <div class="ib" id="ib-students-${i}"><div class="ibt"><button type="button" class="btn sm" data-act="stOpen" data-s="${esc(s.id)}">${icon('user')} ${L('વિગત', 'Details')}</button><button type="button" class="btn sm danger" data-act="stDel" data-i="${i}">${icon('trash')} ${L('કાઢી નાખો', 'Delete')}</button></div>
   ${one(P + '.roll', L('રોલ નંબર', 'Roll no.'), { max: 20 }).replace('role="alert"></div>', `role="alert">${esc(dupMsg(i))}</div>`)}${bi(P + '.name', L('નામ', 'Name'), { max: 120 })}${one(P + '.enrol', L('એનરોલમેન્ટ નંબર', 'Enrolment no.'), { max: 40 })}${one(P + '.batch', L('બેચ (દા.ત. 2025-27)', 'Batch (e.g. 2025-27)'), { max: 20, ph: '2025-27' })}
   <div class="f"><label for="sem-${i}">${L('સેમેસ્ટર', 'Semester')}</label><select id="sem-${i}" data-p="${P}.sem"><option value="">—</option>${sems.map(x => `<option value="${esc(x)}"${x === s.sem ? ' selected' : ''}>${esc(x)}</option>`).join('')}</select></div>
-  ${one(P + '.methods', L('પદ્ધતિ વિષયો', 'Method subjects'), { max: 200, ph: L('દા.ત. ગુજરાતી, સામાજિક વિજ્ઞાન', 'e.g. Gujarati, Social Science') })}
+  ${one(P + '.methods', L('પદ્ધતિ વિષયો', 'Method subjects'), { max: 200, ph: L('દા.ત. ગુજરાતી, સામાજિક વિજ્ઞાન', 'e.g. Gujarati, Social Science') }).replace('enterkeyhint="next"', 'enterkeyhint="done"')}
   <div class="f"><label class="check"><input type="checkbox" data-p="${P}.active" ${s.active ? 'checked' : ''}> ${L('સક્રિય (હાજરી અને ગુણમાં દેખાશે)', 'Active (shown in attendance and marks)')}</label></div>
   ${ED.priv.students.length < MAXSTUD ? `<button type="button" class="btn pri block" data-act="stNext" data-i="${i}">${icon('plus')} ${L('સાચવો અને બીજો ઉમેરો', 'Add & next')}</button><div class="ferr" data-err-for="next-${i}" role="alert"></div>` : ''}</div></div>`;
 }
@@ -288,7 +288,7 @@ function mkList() {
   const ex = curExam(); if (!ex) return '';
   const rows = mkBase(ex), srt = mkRows(ex), MM = nmMode(rows);
   return mkStatsHtml(ex, rows) +
-    (rows.length ? srt.map(s => mkRow(ex, s, MM)).join('') : `<div class="empty">${ED.priv.students.length ? L('આ પસંદગીમાં કોઈ સક્રિય તાલીમાર્થી નથી', 'No active trainees for this selection') : L('પહેલાં “તાલીમાર્થીઓ” વિભાગમાં તાલીમાર્થી ઉમેરો', 'First add trainees in the “Trainees” tab')}</div>`) +
+    (rows.length ? srt.map((s, i, ar) => mkRow(ex, s, MM).replace('enterkeyhint="next"', i === ar.length - 1 ? 'enterkeyhint="done"' : 'enterkeyhint="next"')).join('') : `<div class="empty">${ED.priv.students.length ? L('આ પસંદગીમાં કોઈ સક્રિય તાલીમાર્થી નથી', 'No active trainees for this selection') : L('પહેલાં “તાલીમાર્થીઓ” વિભાગમાં તાલીમાર્થી ઉમેરો', 'First add trainees in the “Trainees” tab')}</div>`) +
     `<div class="toolrow mt"><button type="button" class="btn" data-act="mkShare">${icon('ext')} ${L('WhatsApp પર મોકલો', 'Share')}</button><button type="button" class="btn" data-act="mkPrint">${icon('file')} ${L('છાપો કે PDF', 'Print or PDF')}</button><button type="button" class="btn" data-act="mkCsv">${icon('file')} ${L('CSV ડાઉનલોડ', 'Download CSV')}</button><button type="button" class="btn" data-act="mkAllCsv">${icon('file')} ${L('બેચના બધા ગુણ CSV', 'All marks CSV (batch)')}</button></div>`;
 }
 function exCard(ex) {

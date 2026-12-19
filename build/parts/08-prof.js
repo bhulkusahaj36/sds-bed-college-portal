@@ -84,6 +84,10 @@ SEC.today = () => {
   const al = `<section class="card ${lows.length ? 'bad' : ''}" id="tdlow"><h3>${icon('bell')} ${L('80% થી ઓછી', 'Below 80%')}</h3>` + (lows.length ? lows.slice(0, 8).map((o, _i, a) => `<button type="button" class="srow btnlike low" data-act="stOpen" data-s="${esc(o.s.id)}"><span class="top"><b>${esc(stName(o.s, LM))}</b><span class="pc">${pctTxt(o.x.pc)}%</span></span><span class="sub">P ${o.x.p} · A ${o.x.a} · L ${o.x.l}</span></button>`).join('') + (lows.length > 8 ? `<p class="small muted mb0">+ ${lows.length - 8} ${L('વધુ — સારાંશમાં જુઓ', 'more — see the Summary')}</p>` : '') : `<p class="muted mb0">${daysRecorded() ? L('બધા 80%+ ✓', 'All at 80%+ ✓') : L('હજી હાજરી નથી', 'No attendance yet')}</p>`) + `</section>`;
   const mk = `<section class="card ${pe.length ? 'warn' : ''}" id="tdmk"><h3>${icon('star')} ${L('બાકી ગુણ', 'Marks pending')}</h3>` + (pe.length ? pe.slice(0, 6).map(o => `<button type="button" class="srow btnlike" data-act="todayExam" data-x="${esc(o.e.id)}"><span class="top"><b>${esc(exPrev(o.e))}</b><span class="pc">${o.n}</span></span><span class="sub">${L(`${o.n} બાકી`, `${o.n} to enter`)}${o.e.date ? ' · ' + esc(o.e.date) : ''}</span></button>`).join('') : `<p class="muted mb0">${ED.priv.exams.length ? L('બધા ગુણ લખાયા ✓', 'All marks in ✓') : L('હજી કોઈ પરીક્ષા નથી', 'No exams yet')}</p>`) + `</section>`;
   const q = `<section class="card" id="tdq"><div class="tdquick"><button type="button" class="btn" data-act="todayAdd">${icon('plus')} ${L('તાલીમાર્થી ઉમેરો', 'Add trainee')}</button><button type="button" class="btn" data-act="todayExamNew">${icon('plus')} ${L('નવી પરીક્ષા', 'New exam')}</button><button type="button" class="btn" data-act="todayMe">${icon('user')} ${L('મારી પ્રોફાઇલ', 'My profile')}</button></div></section>`;
+  if (!ED.priv.students.length) {
+    const step = (n, t) => `<li><span class="stepn">${n}</span><span>${t}</span></li>`;
+    return hello + `<section class="card" id="tdfirst"><h3>${icon('plus')} ${L('શરૂઆત કરો', 'First steps')}</h3><ol class="steps">${step(1, L('તાલીમાર્થીઓ ઉમેરો', 'Add your trainees'))}${step(2, L('રોજ હાજરી લો', 'Take attendance each day'))}${step(3, L('પરીક્ષા બનાવી ગુણ લખો', 'Create an exam and enter marks'))}</ol><button type="button" class="btn pri block" data-act="todayAdd">${icon('plus')} ${L('તાલીમાર્થી ઉમેરો', 'Add trainee')}</button><button type="button" class="btn block mt" data-act="imOpen" data-k="trainees">${icon('file')} ${L('Excel કે ફાઇલથી આયાત', 'Import from Excel or a file')}</button></section>` + q;
+  }
   return hello + att + al + mk + q;
 };
 const goTab = t => { ED.tab = t; ED.ui.attSum = false; rememberTab(); render(); window.scrollTo({ top: 0, behavior: 'instant' }); };
@@ -207,3 +211,9 @@ setInterval(() => { try { draftTick(); remindUpdate(); } catch (e) { } }, 3000);
 function netUpdate() { const b = $('#offbar'); if (b) b.hidden = navigator.onLine !== false; }
 window.addEventListener('offline', netUpdate); window.addEventListener('online', () => { netUpdate(); if (ED.stage === 'edit') toast(L('ઇન્ટરનેટ પાછું આવ્યું', 'Back online'), 'ok'); });
 function postStaff() { attStripScroll(); netUpdate(); remindUpdate(); }
+
+/* ---- readable date under every date input (the native control can show mm/dd/yyyy) ---- */
+function dateHint(el) { const anchor = el.closest('.datebar') || el; let h = anchor.nextElementSibling; if (!h || !h.classList.contains('dtxt')) { if (!el.value) return; h = document.createElement('small'); h.className = 'dtxt'; h.setAttribute('aria-hidden', 'true'); anchor.after(h); } h.textContent = el.value ? new Date(el.value + 'T00:00:00').toLocaleDateString(SES.lang === 'en' ? 'en-IN' : 'gu-IN', { weekday: 'short', day: 'numeric', month: 'long', year: 'numeric' }) : ''; }
+let dhT = 0; const dateHintAll = () => { dhT = 0; document.querySelectorAll('#main input[type=date]').forEach(dateHint); };
+new MutationObserver(() => { if (!dhT) dhT = setTimeout(dateHintAll, 30); }).observe(document.body, { childList: true, subtree: true });
+document.addEventListener('input', e => { if (e.target && e.target.type === 'date') dateHint(e.target); });
