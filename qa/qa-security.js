@@ -59,7 +59,21 @@ async function checkWorker() {
     headers: { 'content-type': 'application/json', ...(token ? { authorization: 'Bearer ' + token } : {}), ...(origin ? { origin } : {}) },
     ...(body === undefined ? {} : { body: typeof body === 'string' ? body : JSON.stringify(body) })
   }), env);
-  assert.equal((await req('/api/private')).status, 401);
+  const checkDeniedRead = async (endpoint, status = 401) => {
+    const response = await req(endpoint);
+    assert.equal(response.status, status, endpoint);
+    assert.equal(response.headers.get('cache-control'), 'no-store');
+    assert.equal(response.headers.get('x-content-type-options'), 'nosniff');
+    assert.deepEqual(await response.json(), { error: status === 401 ? 'login' : 'role' });
+  };
+  for (const endpoint of ['/api/private', '/api/private?history=1', '/api/private?restore=1', '/api/profile',
+    '/api/content?full=1', '/api/content?history=1', '/api/content?restore=1']) {
+    await checkDeniedRead(endpoint);
+  }
+  assert.equal((await req('/api/private', 'PUT', { content: {}, baseAt: 0 })).status, 401);
+  assert.equal((await req('/api/profile', 'PUT', { profile: {} })).status, 401);
+  assert.equal((await req('/api/content', 'PUT', { content: {}, baseAt: 0 })).status, 401);
+  console.log('PASS: anonymous access cannot read or write private data, faculty profiles or protected history');
   assert.equal((await req('/api/login', 'POST', { id: 'qa-admin', password: 'x'.repeat(16385) })).status, 413);
   assert.equal((await req('/api/login', 'POST', 'null')).status, 400);
   let login = await req('/api/login', 'POST', { id: 'qa-admin', password });
@@ -70,27 +84,100 @@ async function checkWorker() {
   assert.equal((await req('/api/private', 'PUT', { content: {} })).status, 400);
   assert.equal((await req('/api/private', 'PUT', { baseAt: 0 })).status, 400);
   assert.equal((await req('/api/profile', 'PUT', { profile: null })).status, 400);
-  const content = { students: [{ id: 'sample', name: { gu: 'ગુજરાતી' } }] };
+  const content = { students: [
+    { id: 'sample', name: { gu: 'ગુજરાતી', en: 'Synthetic trainee' }, phone: 'synthetic forbidden field' },
+    { id: 'invalid id', name: { en: 'Invalid record' } }
+  ], attendance: { '2026-01-01': { sample: 'P', missing: 'A' } },
+  exams: [{ id: 'sample-test', name: { en: 'Synthetic test' }, max: 10, marks: { sample: 0, missing: 5 } }],
+  extra: 'synthetic forbidden field' };
   const save = await req('/api/private', 'PUT', { content, baseAt: 0 });
   assert.equal(save.status, 200);
   let at = (await save.json()).at;
   assert.ok(at > 0);
   assert.equal((await req('/api/private', 'PUT', { content: {}, baseAt: 0 })).status, 409);
-  assert.equal((await req('/api/content', 'PUT', { content: { faculty: [{ owner: 'qa-prof' }] }, baseAt: 0 })).status, 200);
+  const publicSave = await req('/api/content', 'PUT', { content: {
+    faculty: [{ owner: 'qa-admin', name: { en: 'Synthetic admin' } }, { owner: 'qa-prof', name: { en: 'Synthetic professor' } }],
+    students: content.students, attendance: content.attendance, exams: content.exams
+  }, baseAt: 0 });
+  assert.equal(publicSave.status, 200);
+  const pubAt = (await publicSave.json()).at;
   assert.equal((await req('/api/content', 'PUT', { content: {} })).status, 400);
-  assert.equal((await req('/api/private', 'PUT', { content, baseAt: at })).status, 200);
+
+  const privateRead = await req('/api/private');
+  assert.equal(privateRead.headers.get('cache-control'), 'no-store');
+  const storedPrivate = await privateRead.json();
+  assert.equal(storedPrivate.at, at);
+  assert.equal(storedPrivate.content.students.length, 1);
+  assert.equal(storedPrivate.content.students[0].phone, undefined);
+  assert.equal(storedPrivate.content.extra, undefined);
+  assert.deepEqual(storedPrivate.content.attendance, { '2026-01-01': { sample: 'P' } });
+  assert.deepEqual(storedPrivate.content.exams[0].marks, { sample: 0 }, 'a valid zero mark must not be dropped');
+  const nextContent = { ...content, students: [{ id: 'sample', name: { en: 'Updated synthetic trainee' } }] };
+  const secondSave = await req('/api/private', 'PUT', { content: nextContent, baseAt: at });
+  assert.equal(secondSave.status, 200);
+  const nextAt = (await secondSave.json()).at;
+  assert.ok(nextAt > at);
+  const history = await (await req('/api/private?history=1')).json();
+  assert.deepEqual(history.versions.map(v => v.at), [nextAt, at]);
+  const restore = await req('/api/private?restore=' + at);
+  assert.equal(restore.status, 200);
+  assert.equal(restore.headers.get('cache-control'), 'no-store');
+  assert.deepEqual(await restore.json(), storedPrivate);
+  const latest = await (await req('/api/private')).json();
+  assert.equal(latest.at, nextAt, 'read-only restore must not roll back latest');
+  assert.equal(latest.content.students[0].name.en, 'Updated synthetic trainee');
+  assert.equal((await req('/api/private', 'PUT', { content: {}, baseAt: at })).status, 409);
+  assert.deepEqual(await (await req('/api/private')).json(), latest, 'rejected stale writes do not change stored records');
+  console.log('PASS: whitelisted private records, zero marks, read-only version restoration and stale-write rejection');
   assert.equal((await req('/api/private', 'PUT', { content: { students: 'a'.repeat(1000001) }, baseAt: at })).status, 413);
 
+  const adminToken = token;
+  token = adminToken.slice(0, -1) + (adminToken.endsWith('A') ? 'B' : 'A');
+  await checkDeniedRead('/api/private');
+  assert.deepEqual(await (await req('/api/me')).json(), { loggedIn: false });
   token = '';
-  const publicContent = await (await req('/api/content')).json();
-  assert.equal(publicContent.content.faculty[0].owner, undefined, 'public responses must not reveal login owner IDs');
-  assert.equal(publicContent.content.students, undefined, 'public responses must not reveal private records');
+  await checkDeniedRead('/api/private?restore=' + at);
+  await checkDeniedRead('/api/content?restore=' + pubAt);
+  const publicResponse = await req('/api/content', 'GET', undefined, 'https://untrusted.invalid');
+  assert.equal(publicResponse.status, 200);
+  assert.equal(publicResponse.headers.has('access-control-allow-origin'), false);
+  const publicContent = await publicResponse.json();
+  for (const f of publicContent.content.faculty) assert.equal(f.owner, undefined, 'public responses must not reveal login owner IDs');
+  for (const k of ['students', 'attendance', 'exams']) assert.equal(publicContent.content[k], undefined, 'public responses must not reveal private records');
+  const storedPublic = JSON.parse(data.get('latest'));
+  assert.equal(storedPublic.content.faculty[1].owner, 'qa-prof', 'anonymous response must not mutate saved ownership');
+  for (const k of ['students', 'attendance', 'exams']) assert.equal(storedPublic.content[k], undefined);
+  const preflight = await req('/api/private', 'OPTIONS', undefined, 'https://test.invalid');
+  assert.equal(preflight.status, 204);
+  assert.equal(preflight.headers.get('access-control-allow-origin'), 'https://test.invalid');
+  assert.equal((await req('/api/private', 'OPTIONS', undefined, 'https://untrusted.invalid')).headers.has('access-control-allow-origin'), false);
+  console.log('PASS: private records and owner IDs excluded from public payloads; CORS, caching and token tamper guards');
   login = await req('/api/login', 'POST', { id: 'qa-prof', password });
   assert.equal(login.status, 200);
   token = (await login.json()).token;
-  assert.equal((await req('/api/content?full=1')).status, 403);
+  for (const endpoint of ['/api/content?full=1', '/api/content?history=1', '/api/content?restore=' + pubAt]) {
+    await checkDeniedRead(endpoint, 403);
+  }
   assert.equal((await req('/api/content', 'PUT', { content: {}, baseAt: 0 })).status, 403);
   assert.equal((await req('/api/private')).status, 200);
+  const ownProfile = await (await req('/api/profile')).json();
+  assert.equal(ownProfile.profile.owner, 'qa-prof');
+  assert.equal((await req('/api/profile', 'PUT', { profile: { owner: 'qa-admin', name: { en: 'Edited synthetic professor' } } })).status, 200);
+  const editedProfile = await (await req('/api/profile')).json();
+  assert.equal(editedProfile.profile.owner, 'qa-prof', 'client-supplied owner cannot impersonate another member');
+  assert.equal(editedProfile.profile.name.en, 'Edited synthetic professor');
+  token = adminToken;
+  const full = await (await req('/api/content?full=1')).json();
+  assert.equal(full.content.faculty.find(f => f.owner === 'qa-admin').name.en, 'Synthetic admin', 'professor cannot change another profile');
+  const archived = await (await req('/api/content?restore=' + pubAt)).json();
+  assert.equal(archived.content.faculty.find(f => f.owner === 'qa-prof').name.en, 'Synthetic professor', 'profile edit must preserve historical content');
+  token = (await (await req('/api/login', 'POST', { id: 'qa-prof', password })).json()).token;
+  const previousUsers = env.USERS;
+  env.USERS = JSON.stringify(JSON.parse(previousUsers).filter(u => u.id !== 'qa-prof'));
+  await checkDeniedRead('/api/private');
+  assert.deepEqual(await (await req('/api/me')).json(), { loggedIn: false });
+  env.USERS = previousUsers;
+  console.log('PASS: professor ownership isolation, administrator-only history, and removed account rejection');
   console.log('PASS: API authorization, privacy, body size/shape and missing or stale write versions');
 }
 

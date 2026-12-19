@@ -37,11 +37,11 @@ The live site needs none of this: open `https://bhulkusahaj36.github.io/sds-bed-
 
 ## Tests
 
-Start with `npm test`: credential-free checks for valid/deterministic builds, testing status, PWA paths, and data schema boundaries, local logout, API permissions, and concurrent-save/draft regressions. Run `npm run build` after editing sources before testing.
+Start with `npm test`: credential-free checks for valid/deterministic builds, testing status, PWA paths, and data schema boundaries, local logout, API permissions, concurrent-save/draft regressions, and reproducible static payload budgets. Run `npm run build` after editing sources before testing.
 
 See [AGENTS.md](AGENTS.md) and [the continuous quality roadmap](docs/agent-quality-roadmap.md) for specialist ownership, safeguards, and release review.
 
-The mocked browser suite covers all public routes in both languages and keyboard interactions: install Playwright and Chromium, then run `npm run test:navigation`. It intercepts every network request and uses synthetic test data.
+The mocked browser suite covers all public routes in both languages and keyboard interactions: install Playwright and Chromium, then run `npm run test:navigation`. It intercepts every network request and uses synthetic test data. Run `node qa/qa-editor-ux.js` for synthetic staff editor interactions and `node qa/qa-performance-browser.js` for mocked low-data/cache behavior. No production data or credentials are needed. Payload measurements are local estimates; they do not establish deployed Core Web Vitals or SEO rankings.
 
 Additional local staff-flow tests use synthetic accounts (never production data):
 ```

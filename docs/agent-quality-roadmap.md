@@ -52,3 +52,29 @@ and both standard and large text sizes. CI produces short-lived synthetic
 home previews; no real student or staff data is used. Review those previews
 before approving this redesign. Lighthouse and real-user performance scores
 remain unmeasured.
+
+## Phase 3 — portal quality (review branch)
+
+The first Phase 3 sprint extends the bilingual design from the homepage into
+interior public pages, clarifies staff editor save scope and cross-area pending
+changes, and adds credential-free privacy and regression checks. Eligibility
+input and public date semantics are validated without inventing college facts.
+The public site remains a testing version; page-title and accessibility work
+is preparation for a possible official launch, not a change to indexing rules.
+
+Performance guardrails record the Phase 2 document baseline (288,629 bytes raw,
+84,548 gzip, 69,397 Brotli), plus static PWA asset bytes. The budget checks
+local compressed estimates, not deployed transfer or real-user performance.
+Mocked browser tests cover automatic low-data mode, retained explicit data
+preferences and cached public data while a refresh is pending. CI also covers
+responsive bilingual journeys and synthetic staff interactions.
+
+Security follow-up: client-side delayed restore/history responses must not
+update a logged-out or replacement editor session. Tests use synthetic data and
+never change accounts or production records. Server-side session revocation,
+scoped login throttling, atomic KV concurrency/versioning (including profiles),
+and shared-device draft retention remain owner-reviewed design decisions. No
+Worker deployment, auth policy or storage-schema migration is part of this sprint.
+
+Before an official launch, the owner must approve college facts and imagery,
+independent accessibility testing, deployment and the search-indexing status.
