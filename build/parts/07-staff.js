@@ -69,14 +69,15 @@ function stCard(i) {
   ${ED.priv.students.length < MAXSTUD ? `<button type="button" class="btn pri block" data-act="stNext" data-i="${i}">${icon('plus')} ${L('સાચવો અને બીજો ઉમેરો', 'Add & next')}</button><div class="ferr" data-err-for="next-${i}" role="alert"></div>` : ''}</div></div>`;
 }
 function trList() {
-  const all = ED.priv.students, idx = all.map((s, i) => i).filter(i => stMatch(all[i], { q: 1 }));
+  const all = ED.priv.students, idx = all.map((s, i) => i).filter(i => stMatch(all[i], { q: 1 }) && (!ED.ui.trLow || (all[i].active && (x => x.pc !== null && x.pc < 80)(attStats(all[i])))));
   if (!all.length) return `<p class="muted mt">${L('હજી કોઈ તાલીમાર્થી ઉમેર્યા નથી', 'No trainees added yet')}</p>`;
-  return `<p class="cnt" id="tcnt">${L('કુલ', 'Total')}: ${all.length} · ${L('બતાવ્યા', 'Shown')}: ${idx.length}</p>` + (idx.length ? idx.map(stCard).join('') : `<div class="empty">${L('કોઈ મળ્યું નહીં', 'No match')}</div>`);
+  return `<div class="qrow"><button type="button" class="btn sm" data-act="trLowT" aria-pressed="${!!ED.ui.trLow}">${ED.ui.trLow ? L('બધા બતાવો', 'Show all') : L('80% થી ઓછી હાજરી', 'Below 80% only')}</button></div><p class="cnt" id="tcnt">${L('કુલ', 'Total')}: ${all.length} · ${L('બતાવ્યા', 'Shown')}: ${idx.length}</p>` + (idx.length ? idx.map(stCard).join('') : `<div class="empty">${L('કોઈ મળ્યું નહીં', 'No match')}</div>`);
 }
 SEC.trainees = () => lockNote() + help('દરેક તાલીમાર્થી માટે “ઉમેરો” દબાવો. રોલ નંબર, નામ (ગુજરાતી અને અંગ્રેજી), બેચ અને સેમેસ્ટર ભરો. ફોન, સરનામું કે આધાર જેવી અંગત વિગતો અહીં ન લખો. છેલ્લે “સાચવો” દબાવો.', 'Press “Add” for each trainee. Fill roll no., name (Gujarati and English), batch and semester. Do not enter phone, address or ID numbers here. Press Save at the end.') +
   (ED.priv.students.length >= MAXSTUD ? `<p class="muted">${L('મહત્તમ સંખ્યા પહોંચી ગઈ', 'Maximum number reached')} (${MAXSTUD})</p>` : `<button type="button" class="btn pri block" data-act="stAdd">${icon('plus')} ${L('ઉમેરો', 'Add')}: ${L('તાલીમાર્થી', 'Trainee')}</button><button type="button" class="btn block mt" data-act="imOpen" data-k="trainees">${icon('file')} ${L('Excel, Sheets, ફાઇલ કે WhatsApp થી આયાત', 'Import from Excel, Sheets, a file or WhatsApp')}</button>`) +
   `<div class="toolrow mt"><button type="button" class="btn" data-act="trTpl">${icon('file')} ${L('નમૂનો ડાઉનલોડ', 'Download template')}</button><button type="button" class="btn" data-act="trCsv">${icon('file')} ${L('તાલીમાર્થી CSV', 'Trainees CSV')}</button></div>` +
   `<div class="mt"></div>` + filterBar(true) + `<div id="tlist">${trList()}</div>`;
+ACT.trLowT = () => { ED.ui.trLow = !ED.ui.trLow; refreshList(); };
 ACT.stAdd = () => {
   const a = ED.priv.students; if (a.length >= MAXSTUD) return;
   a.forEach(x => ED.cs.set(x, false)); const last = a[a.length - 1];
@@ -142,7 +143,7 @@ function attList() {
       (rows.length ? rows.map(s => { const x = attStats(s), low = x.pc !== null && x.pc < 80; return `<button type="button" class="srow btnlike${low ? ' low' : ''}" data-srow="${esc(s.id)}" data-act="stOpen" data-s="${esc(s.id)}"><span class="top"><b>${esc(stName(s, AM))}</b><span class="pc">${x.pc === null ? '—' : pctTxt(x.pc) + '%'}</span></span><span class="bar${low ? ' bad' : ''}" aria-hidden="true"><i style="width:${x.pc || 0}%"></i></span><span class="sub">${x.t ? `P ${x.p} · A ${x.a} · L ${x.l} · ${L('કુલ', 'Total')} ${x.t}` : L('હજી હાજરી નોંધાઈ નથી', 'No attendance recorded yet')}${low ? ` <span class="chip bad">${L('80% થી ઓછી', 'Below 80%')}</span>` : ''}</span></button>`; }).join('') : `<div class="empty">${L('કોઈ તાલીમાર્થી નથી', 'No trainees')}</div>`);
   }
   const tools = `<div class="toolrow mt"><button type="button" class="btn" data-act="attShare">${icon('ext')} ${L('WhatsApp પર મોકલો', 'Share')}</button><button type="button" class="btn" data-act="attSumT">${icon('book')} ${L('સારાંશ (%)', 'Summary (%)')}</button><button type="button" class="btn ghost" data-act="attClear">${icon('x')} ${L('ભૂંસો', 'Clear')}</button></div>`;
-  return attCounts(rows) + `<div class="qrow"><button type="button" class="btn pri" data-act="attAll">${icon('check')} ${L('બધા હાજર', 'All present')}</button><button type="button" class="btn" data-act="attRollT" aria-expanded="${!!ED.ui.rollOpen}" aria-controls="rollbox"># ${L('રોલ નં.', 'Roll no.')}</button></div>${ED.ui.rollOpen ? rollBox() : ''}<p class="legend">${L('પછી ગેરહાજરના નામ દબાવો: P → A → L', 'Then tap absentees’ names: P → A → L')}</p>` +
+  return attCounts(rows) + `<div class="qrow"><button type="button" class="btn pri" data-act="attAll">${icon('check')} ${L('બધા હાજર', 'All present')}</button><button type="button" class="btn" data-act="attRollT" aria-expanded="${!!ED.ui.rollOpen}" aria-controls="rollbox"># ${L('રોલ નં.', 'Roll no.')}</button>${rows.length ? `<button type="button" class="btn" data-act="attCopy">${L('ગઈ વખત જેવી', 'Same as last')}</button>` : ''}${ED.attDate !== today() ? `<button type="button" class="btn" data-act="attToday">${L('આજે', 'Today')}</button>` : ''}</div>${ED.ui.rollOpen ? rollBox() : ''}<p class="legend">${L('પછી ગેરહાજરના નામ દબાવો: P → A → L', 'Then tap absentees’ names: P → A → L')}</p>` +
     (rows.length ? '<div class="agrid">' + rows.map((s, _i, a) => attRow(s, AM)).join('') + '</div>' + tools : `<div class="empty">${ED.priv.students.length ? L('આ પસંદગીમાં કોઈ સક્રિય તાલીમાર્થી નથી', 'No active trainees for this selection') : L('પહેલાં “તાલીમાર્થીઓ” વિભાગમાં તાલીમાર્થી ઉમેરો', 'First add trainees in the “Trainees” tab')}</div>`);
 }
 /* absentees by roll number: type "7, 23 41" -> those become Absent (and, when nobody is marked yet, everyone else Present) */
@@ -214,6 +215,17 @@ ACT.attAll = () => {
   visRows().forEach(s => setMark(s.id, '') || setMark(s.id, 'P')); edMark(); refreshList(); stripDot();
   if (before && Object.keys(before).some(k => before[k] !== 'P')) undoToast(L('બધા હાજર કર્યા', 'Marked everyone present'), () => { ED.priv.attendance[ED.attDate] = before; if (!Object.keys(before).length) delete ED.priv.attendance[ED.attDate]; edMark(); refreshList(); stripDot(); });
 };
+ACT.attToday = () => attGo(today());
+/* copy the marks of the latest earlier recorded day into the names that are still unmarked */
+ACT.attCopy = () => {
+  const rows = visRows(), ids = new Set(rows.map(s => s.id)), prev = Object.keys(ED.priv.attendance).filter(d => d < ED.attDate && Object.keys(ED.priv.attendance[d]).some(x => ids.has(x))).sort().pop();
+  if (!prev) { toast(L('પહેલાંનો કોઈ દિવસ નોંધાયો નથી', 'No earlier day recorded'), 'bad'); return; }
+  const day = ED.priv.attendance[ED.attDate], before = day ? Object.assign({}, day) : null, src = ED.priv.attendance[prev]; let n = 0;
+  rows.forEach(s => { if (!dayOf()[s.id] && src[s.id]) { setMark(s.id, src[s.id]); n++; } });
+  if (!n) { toast(L('બધા નામ પહેલેથી નિશાન કરેલા છે', 'Every name is already marked'), 'bad'); return; }
+  edMark(); refreshList(); stripDot();
+  undoToast(`${fmtDate(prev)} → ${n}`, () => { if (before) ED.priv.attendance[ED.attDate] = before; else delete ED.priv.attendance[ED.attDate]; edMark(); refreshList(); stripDot(); });
+};
 ACT.attClear = () => {
   const rows = visRows(), d = dayOf(), go = () => { rows.forEach(s => { if (dayOf()[s.id]) setMark(s.id, ''); }); edMark(); refreshList(); stripDot(); };
   if (rows.some(s => d[s.id])) confirmDlg(L('નિશાન ભૂંસવા?', 'Clear marks?'), L('આ તારીખના દેખાતા બધા નિશાન ભૂંસાઈ જશે. સાચવો ત્યાં સુધી ફેરફાર થતો નથી.', 'All marks shown for this date will be cleared. Nothing changes until you press Save.'), L('ભૂંસો', 'Clear'), go, null, true); else go();
@@ -273,7 +285,8 @@ function exRefreshUi() {
   refreshList();
 }
 function mkRows(ex) {
-  const r = mkBase(ex); if (ED.ui.mkSort !== 'marks') return r;
+  let r = mkBase(ex); if (ED.ui.mkEmpty) r = r.filter(s => markVal(ex, s.id) === null);
+  if (ED.ui.mkSort !== 'marks') return r;
   return r.map((s, i) => [s, i]).sort((a, b) => { const x = markVal(ex, a[0].id), y = markVal(ex, b[0].id); return (x === null) - (y === null) || (y || 0) - (x || 0) || a[1] - b[1]; }).map(x => x[0]);
 }
 function mkStatsHtml(ex, rows) {
@@ -287,7 +300,8 @@ function mkRow(ex, s, m0) {
 function mkList() {
   const ex = curExam(); if (!ex) return '';
   const rows = mkBase(ex), srt = mkRows(ex), MM = nmMode(rows);
-  return mkStatsHtml(ex, rows) +
+  const em = rows.some(s => markVal(ex, s.id) === null);
+  return mkStatsHtml(ex, rows) + (em || ED.ui.mkEmpty ? `<div class="qrow"><button type="button" class="btn sm" data-act="mkEmptyT" aria-pressed="${!!ED.ui.mkEmpty}">${ED.ui.mkEmpty ? L('બધા બતાવો', 'Show all') : L('ફક્ત ખાલી બતાવો', 'Show empty only')}</button></div>` : '') +
     (rows.length ? srt.map((s, i, ar) => mkRow(ex, s, MM).replace('enterkeyhint="next"', i === ar.length - 1 ? 'enterkeyhint="done"' : 'enterkeyhint="next"')).join('') : `<div class="empty">${ED.priv.students.length ? L('આ પસંદગીમાં કોઈ સક્રિય તાલીમાર્થી નથી', 'No active trainees for this selection') : L('પહેલાં “તાલીમાર્થીઓ” વિભાગમાં તાલીમાર્થી ઉમેરો', 'First add trainees in the “Trainees” tab')}</div>`) +
     `<div class="toolrow mt"><button type="button" class="btn" data-act="mkShare">${icon('ext')} ${L('WhatsApp પર મોકલો', 'Share')}</button><button type="button" class="btn" data-act="mkPrint">${icon('file')} ${L('છાપો કે PDF', 'Print or PDF')}</button><button type="button" class="btn" data-act="mkCsv">${icon('file')} ${L('CSV ડાઉનલોડ', 'Download CSV')}</button><button type="button" class="btn" data-act="mkAllCsv">${icon('file')} ${L('બેચના બધા ગુણ CSV', 'All marks CSV (batch)')}</button></div>`;
 }
@@ -331,6 +345,7 @@ SEC.marks = () => {
     (ED.ui.newExam ? newExamForm() : (!ex && canNew ? newBtn : '')) +
     (ex ? `${exCard(ex)}${filterBar(false, sortSel, exScope(ex))}<div id="tlist">${mkList()}</div>${mkTools}${lockNote()}` : `<p class="muted mt">${L('હજી કોઈ પરીક્ષા નથી', 'No exams yet')}</p>${mkTools}${lockNote()}`);
 };
+ACT.mkEmptyT = () => { ED.ui.mkEmpty = !ED.ui.mkEmpty; refreshList(); };
 ACT.mkNext = () => {
   const inp = [...document.querySelectorAll('.mrow .mv')].filter(i => i.value.trim() === ''); if (!inp.length) return;
   const mid = innerHeight * .4, nx = inp.find(i => i.closest('.mrow').getBoundingClientRect().top > mid + 4) || inp[0];
