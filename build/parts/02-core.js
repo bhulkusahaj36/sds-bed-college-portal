@@ -6,10 +6,10 @@ const GDG = '૦૧૨૩૪૫૬૭૮૯';
 const toAscii = s => String(s).replace(/[૦-૯]/g, c => GDG.indexOf(c));
 const iso = d => d.toISOString().slice(0, 10);
 const today = () => { const d = new Date(), p = n => String(n).padStart(2, '0'); return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()); };
-const SES_DEF = () => ({ ts: 'm', lang: 'gu' });
+const SES_DEF = () => ({ ts: 'm', lang: 'gu', dataSaver: 'auto' });
 let SES = SES_DEF();
 const L = (g, e) => (SES.lang === 'en' && e) ? e : g;
-function loadSession() { try { const o = JSON.parse(localStorage.getItem('sds.session') || 'null'); if (o && typeof o === 'object') SES = Object.assign(SES_DEF(), { lang: o.lang === 'en' ? 'en' : 'gu', ts: /^[sml]$/.test(o.ts) ? o.ts : 'm' }); } catch (e) { } }
+function loadSession() { try { const o = JSON.parse(localStorage.getItem('sds.session') || 'null'); if (o && typeof o === 'object') SES = Object.assign(SES_DEF(), { lang: o.lang === 'en' ? 'en' : 'gu', ts: /^[sml]$/.test(o.ts) ? o.ts : 'm', dataSaver: /^(auto|on|off)$/.test(o.dataSaver) ? o.dataSaver : 'auto' }); } catch (e) { } }
 function saveSession() { try { localStorage.setItem('sds.session', JSON.stringify(SES)); } catch (e) { } }
 const fmtDate = s => { if (!s) return ''; const d = new Date(/^\d{4}-\d\d-\d\d$/.test(s) ? s + 'T00:00:00' : s); return isNaN(d) ? String(s) : d.toLocaleDateString(SES.lang === 'en' ? 'en-IN' : 'gu-IN', { day: 'numeric', month: 'short', year: 'numeric' }); };
 const fmtDT = t => { const d = new Date(t); return isNaN(d) ? '' : d.toLocaleString(SES.lang === 'en' ? 'en-IN' : 'gu-IN', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit', hour12: false }); };

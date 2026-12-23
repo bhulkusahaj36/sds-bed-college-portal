@@ -1,7 +1,7 @@
 // Playwright smoke tests with an entirely mocked API; no real passwords or private records.
 // Run after "npm run build": node qa/qa-navigation.js
 // Optional: CHROMIUM_PATH=/path/to/chromium, SDS_QA_HTML=/path/to/preview.html,
-// SDS_QA_SCREENSHOTS=/path/to/output-directory (four bilingual synthetic home screenshots).
+// SDS_QA_SCREENSHOTS=/path/to/output-directory (bilingual synthetic public screenshots).
 'use strict';
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
@@ -39,9 +39,26 @@ unsafe.notices[0].link = 'javascript:window.qaXss=true';
 unsafe.events[2].title = ls('કાર્યક્રમ ' + marker, 'Event ' + marker);
 unsafe.events[2].body = ls(marker, marker);
 
-async function mockedPage(browser, viewport, content = fixture) {
+// Separate expanded fixture keeps the original home screenshots unchanged.
+const deepFixture = structuredClone(fixture);
+deepFixture.events.push({ date: '', title: ls('તારીખ વગરનો પરીક્ષણ કાર્યક્રમ', 'Undated QA fixture'), body: ls('', '') });
+deepFixture.events.push({ date: '2099-02-30', title: ls('અમાન્ય તારીખ પરીક્ષણ', 'Invalid calendar date fixture'), body: ls('', '') });
+deepFixture.faculty = [{ name: ls('પરીક્ષણ પ્રોફાઇલ', 'Synthetic profile'), role: ls('પરીક્ષણ', 'Test fixture'), qual: ls('', '') }];
+deepFixture.results = [{ year: '2099', text: ls('પરીક્ષણ માહિતી', 'Synthetic result fixture') }];
+deepFixture.links = [
+  { label: ls('પરીક્ષણ લિંક', 'Synthetic external link'), url: 'https://example.invalid/qa-info' },
+  { label: ls('પરીક્ષણ ઇમેઇલ', 'Synthetic email link'), url: 'mailto:qa@example.invalid' }
+];
+unsafe.about.intro = ls(marker, marker);
+unsafe.faculty = [{ name: ls(marker, marker) }];
+unsafe.results = [{ year: marker, text: ls(marker, marker) }];
+unsafe.links = [{ label: ls(marker, marker), url: 'javascript:window.qaXss=true' }];
+unsafe.contact = { address: ls(marker, marker), mapUrl: 'javascript:window.qaXss=true' };
+
+async function mockedPage(browser, viewport, content = fixture, { firstFailure = false } = {}) {
   const context = await browser.newContext({ viewport, reducedMotion: 'reduce', serviceWorkers: 'block' });
   const errors = [];
+  let contentRequests = 0;
   const page = await context.newPage();
   page.on('pageerror', e => errors.push(e.message));
   page.setDefaultTimeout(6000);
@@ -51,7 +68,9 @@ async function mockedPage(browser, viewport, content = fixture) {
     if (url.origin !== origin) return route.fulfill({ status: 200, contentType: 'text/css', body: '' });
     switch (url.pathname) {
       case '/sds-bed-college-portal/': return route.fulfill({ contentType: 'text/html; charset=utf-8', body: html });
-      case '/api/content': return route.fulfill(json({ at: 1, content }));
+      case '/api/content':
+        if (++contentRequests === 1 && firstFailure) return route.fulfill({ status: 503, ...json({ error: 'synthetic unavailable response' }) });
+        return route.fulfill(json({ at: 1, content }));
       case '/api/me': return route.fulfill(json({ loggedIn: false }));
       case '/api/login': return route.fulfill(json({ ok: true, id: 'fixture', role: 'professor', token: 'testing-only' }));
       case '/api/profile': return route.fulfill(json({ profile: null, at: 0 }));
@@ -60,8 +79,8 @@ async function mockedPage(browser, viewport, content = fixture) {
     }
   });
   await page.goto(base + '#/');
-  await page.waitForFunction(() => CONTENT_STATE === 'ok' && document.querySelector('.home-notice'));
-  return { context, page, errors };
+  await page.waitForFunction(expected => CONTENT_STATE === expected, firstFailure ? 'fail' : 'ok');
+  return { context, page, errors, contentRequests: () => contentRequests };
 }
 const active = page => page.evaluate(() => document.activeElement.id);
 async function setLanguage(page, lang) {
@@ -152,6 +171,103 @@ async function assertHome(page, lang) {
   assert.equal(await events.nth(0).locator('time').getAttribute('datetime'), fixture.events[2].date);
   assert.equal(await notices.nth(0).locator('a[href="https://example.invalid/qa"]').count(), 1);
 }
+// Exercise in-content actions by keyboard, not only the global navigation.
+async function followAction(page, selector, dest, lang) {
+  const a = page.locator(selector + '[href="#/' + dest + '"]');
+  assert.equal(await a.count(), 1, 'Single contextual action to ' + dest);
+  assert.equal(await a.isVisible(), true);
+  assert.ok((await a.innerText()).trim(), 'Contextual action has a meaningful label');
+  await a.focus(); await page.keyboard.press('Enter');
+  await page.waitForFunction(hash => location.hash === hash && document.activeElement.id === 'main', '#/' + dest);
+  await assertPublicState(page, lang, dest);
+}
+async function assertHeadingOrder(page) {
+  const levels = await page.locator('#main :is(h1,h2,h3,h4,h5,h6)').evaluateAll(nodes =>
+    nodes.filter(node => node.getClientRects().length > 0).map(node => Number(node.tagName.slice(1))));
+  assert.equal(levels[0], 1);
+  assert.ok(levels.every((value, i) => i === 0 || value <= levels[i - 1] + 1), 'Heading hierarchy: ' + levels.join(', '));
+}
+async function assertEligibility(page) {
+  const field = page.locator('#ep'), result = page.locator('#eres');
+  const submit = page.locator('form[data-form="elig"] button[type="submit"]');
+  for (const fieldId of ['ep', 'eq', 'ec']) assert.equal(await page.locator('label[for="' + fieldId + '"]').count(), 1);
+  assert.equal(await result.getAttribute('aria-live'), 'polite');
+  const describedBy = (await field.getAttribute('aria-describedby') || '').split(/\s+/).filter(Boolean);
+  assert.ok(describedBy.includes('eres'), 'Validation feedback must be associated with the percentage field');
+  for (const id of describedBy) assert.equal(await page.locator('#' + id).count(), 1);
+  for (const invalid of ['', '55xyz', '1e2', '50.2.3', '-1', '101']) {
+    await field.fill(invalid); await submit.click();
+    assert.equal(await field.getAttribute('aria-invalid'), 'true', 'Reject invalid percentage: ' + JSON.stringify(invalid));
+    assert.equal(await result.locator('.ferr').count(), 1);
+    assert.ok((await result.innerText()).trim(), 'Invalid input receives readable advice');
+  }
+  // Documented qualification thresholds, SC/ST relaxation and Gujarati decimal input.
+  const cases = [
+    ['hum', 'gen', '49.99', 'bad', 50], ['hum', 'gen', '50', 'ok', 50],
+    ['hum', 'gen', '૫૦,૫', 'ok', 50], ['hum', 'scst', '45', 'ok', 45],
+    ['be', 'gen', '54.99', 'bad', 55], ['be', 'gen', '55', 'ok', 55],
+    ['be', 'scst', '49.99', 'bad', 50], ['be', 'scst', '50', 'ok', 50],
+    ['oth', 'gen', '60', 'warn', null]
+  ];
+  for (const [qualification, category, percentage, status, minimum] of cases) {
+    await page.selectOption('#eq', qualification); await page.selectOption('#ec', category);
+    await field.fill(percentage); await submit.click();
+    assert.notEqual(await field.getAttribute('aria-invalid'), 'true');
+    assert.equal(await result.locator('.' + status).count(), 1, 'Eligibility status for ' + [qualification, category, percentage].join('/'));
+    if (minimum !== null) assert.ok((await result.innerText()).includes(minimum + '%'), 'Correct minimum threshold');
+  }
+}
+async function assertPublicJourney(page, lang, viewport) {
+  await nav(page, ''); await setLanguage(page, lang);
+  await followAction(page, '.home-links a', 'courses', lang);
+  await assertHeadingOrder(page);
+  await followAction(page, '.public-page-heading .public-page-actions a', 'admission', lang);
+  await screenshot(page, viewport, lang, 'admission');
+  await assertHeadingOrder(page); await assertEligibility(page);
+  await followAction(page, '.public-page-heading .public-page-actions a', 'notices', lang);
+  await screenshot(page, viewport, lang, 'notices');
+  const notices = page.locator('article.public-notice');
+  assert.deepEqual(await notices.locator('h2').allInnerTexts(), [0, 1, 2, 3].map(i => fixture.notices[i].title[lang]), 'Pinned notice first, then newest');
+  assert.equal(await notices.first().locator('.notice-pin').count(), 1);
+  assert.equal(await notices.first().locator('.chip.new').count(), 1);
+  assert.equal(await notices.first().locator('time').getAttribute('datetime'), fixture.notices[0].date);
+  assert.equal(await notices.first().locator('a[href="https://example.invalid/qa"]').getAttribute('target'), '_blank');
+  await assertHeadingOrder(page);
+  await nav(page, ''); await followAction(page, '.home-events a', 'events', lang);
+  const groups = page.locator('.public-event-group');
+  assert.deepEqual(await groups.evaluateAll(nodes => nodes.map(node => node.dataset.period)), ['upcoming', 'past', 'undated']);
+  for (const [period, expected] of [['upcoming', [deepFixture.events[2], deepFixture.events[0]]], ['past', [deepFixture.events[1]]], ['undated', [deepFixture.events[4], deepFixture.events[3]]]]) {
+    const group = page.locator('.public-event-group[data-period="' + period + '"]');
+    const label = await group.getAttribute('aria-labelledby');
+    assert.ok(label && await group.locator('h2#' + label).isVisible(), 'Event group has a visible heading');
+    const entries = group.locator('article.public-event');
+    assert.deepEqual(await entries.locator('h3').allInnerTexts(), expected.map(value => value.title[lang]));
+    assert.deepEqual(await entries.locator('time').evaluateAll(nodes => nodes.map(node => node.getAttribute('datetime'))), period === 'undated' ? [] : expected.map(value => value.date));
+  }
+  await assertHeadingOrder(page);
+  for (const route of ['about', 'faculty', 'facilities', 'results', 'links']) {
+    await nav(page, route); await assertHeadingOrder(page); await assertLayout(page, 'deep journey ' + viewport.width + 'px ' + lang + ' #' + route);
+  }
+  const external = page.locator('#main a[href="https://example.invalid/qa-info"]');
+  assert.equal(await external.getAttribute('target'), '_blank');
+  assert.ok((await external.getAttribute('rel')).split(/\s+/).includes('noopener'));
+  assert.equal(await page.locator('#main a[href="mailto:qa@example.invalid"]').count(), 1);
+  await nav(page, 'admission'); await followAction(page, '.public-page-heading .public-page-actions a', 'contact', lang);
+  // Built-in fallback retains the official source without inventing contact channels.
+  assert.ok(await page.locator('#main a[href="' + official + '"]').count() > 0);
+  assert.equal(await page.locator('#main a[href^="tel:"],#main a[href^="mailto:"],#main a[href^="https://wa.me/"]').count(), 0);
+}
+async function assertEmptyContent(page, lang) {
+  await nav(page, ''); await setLanguage(page, lang);
+  assert.equal(await page.locator('.home-notice,.home-event').count(), 0);
+  assert.ok(await page.locator('.home-notices .empty').isVisible());
+  assert.ok(await page.locator('.home-events .empty').isVisible());
+  for (const route of ['faculty', 'notices', 'events', 'results', 'links']) {
+    await nav(page, route);
+    assert.equal(await page.locator('#main .empty').first().isVisible(), true, 'Readable empty state: ' + route);
+    assert.equal(await page.locator('#main [data-act="retryContent"]').count(), 0, 'Successful empty content is not a failed load');
+  }
+}
 // Wide desktops use one row; medium desktop and expanded text have balanced 6 + 5 rows.
 async function assertDesktopRows(page, viewport, size) {
   if (viewport.width < 900) return;
@@ -183,11 +299,11 @@ async function assertMobileArrows(page) {
   await page.waitForFunction(() => document.querySelector('#nav-list').scrollLeft <= 2);
   await page.waitForFunction(() => document.querySelector('#side [data-v="-1"]').getAttribute('aria-disabled') === 'true');
 }
-async function screenshot(page, viewport, lang) {
+async function screenshot(page, viewport, lang, route = 'home') {
   if (!process.env.SDS_QA_SCREENSHOTS || ![390, 1440].includes(viewport.width)) return;
   fs.mkdirSync(process.env.SDS_QA_SCREENSHOTS, { recursive: true });
   await page.evaluate(() => { document.activeElement.blur(); window.scrollTo({ top: 0, behavior: 'instant' }); });
-  await page.screenshot({ path: path.join(process.env.SDS_QA_SCREENSHOTS, 'synthetic-home-' + viewport.width + '-' + lang + '.png'), fullPage: true, animations: 'disabled' });
+  await page.screenshot({ path: path.join(process.env.SDS_QA_SCREENSHOTS, 'synthetic-' + route + '-' + viewport.width + '-' + lang + '.png'), fullPage: true, animations: 'disabled' });
 }
 (async () => {
   const browser = await chromium.launch(process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : {});
@@ -259,6 +375,38 @@ async function screenshot(page, viewport, lang) {
         console.log('PASS: keyboard, malformed route, mock staff navigation at ' + viewport.width + 'px');
       } finally { await context.close(); }
     }
+    for (const viewport of [viewports[1], viewports[4]]) {
+      const { context, page, errors } = await mockedPage(browser, viewport, deepFixture);
+      try {
+        for (const lang of ['gu', 'en']) await assertPublicJourney(page, lang, viewport);
+        assert.deepEqual(errors, [], 'No runtime errors during public journeys');
+        console.log('PASS: bilingual programme/admission/contact journeys, eligibility validation, semantic updates and safe links at ' + viewport.width + 'px');
+      } finally { await context.close(); }
+    }
+    {
+      const { context, page, errors } = await mockedPage(browser, viewports[0], {});
+      try {
+        for (const lang of ['gu', 'en']) await assertEmptyContent(page, lang);
+        assert.deepEqual(errors, []);
+        console.log('PASS: successful empty public content in both languages');
+      } finally { await context.close(); }
+    }
+    for (const lang of ['gu', 'en']) {
+      const { context, page, errors, contentRequests } = await mockedPage(browser, viewports[1], fixture, { firstFailure: true });
+      try {
+        await setLanguage(page, lang); await nav(page, 'notices');
+        const retry = page.locator('#main [role="alert"] [data-act="retryContent"]');
+        assert.equal(await retry.count(), 1, 'Failed content load exposes a retry action');
+        assert.equal(contentRequests(), 1);
+        await retry.focus(); await page.keyboard.press('Enter');
+        await page.waitForFunction(() => CONTENT_STATE === 'ok' && document.querySelector('#main article.public-notice'));
+        assert.equal(contentRequests(), 2);
+        assert.equal(await page.locator('#main [data-act="retryContent"]').count(), 0);
+        assert.equal(await page.locator('#main article.public-notice').count(), fixture.notices.length);
+        assert.deepEqual(errors, []);
+        console.log('PASS: public content retry and recovery in ' + lang);
+      } finally { await context.close(); }
+    }
     const { context, page, errors } = await mockedPage(browser, viewports[1], unsafe);
     try {
       for (const lang of ['gu', 'en']) {
@@ -266,14 +414,15 @@ async function screenshot(page, viewport, lang) {
         await setLanguage(page, lang);
         assert.ok((await page.locator('.home-notice').first().innerText()).includes(marker), 'Notice should display escaped text');
         assert.ok((await page.locator('.home-event').first().innerText()).includes(marker), 'Event should display escaped text');
-        for (const route of ['','notices','events']) {
+        for (const route of ['','about','faculty','notices','events','results','links','contact']) {
           await nav(page, route);
           assert.equal(await page.locator('[data-qa-xss],a[href^="javascript:"]').count(), 0, 'No injected elements or unsafe links');
           assert.equal(await page.evaluate(() => window.qaXss), undefined, 'No injected script execution');
+          if (route !== '') assert.ok((await page.locator('#main').innerText()).includes(marker), 'Escaped synthetic content on ' + route);
         }
       }
       assert.deepEqual(errors, []);
-      console.log('PASS: bilingual synthetic notice/event content is escaped and unsafe links are rejected');
+      console.log('PASS: bilingual synthetic public content is escaped and unsafe links are rejected');
     } finally { await context.close(); }
   } finally { await browser.close(); }
 })().catch(error => { console.error(error); process.exitCode = 1; });

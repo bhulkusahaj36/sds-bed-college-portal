@@ -7,7 +7,7 @@
     "build": "sh build/parts/build.sh",
     "dev": "node dev-server.js",
     "dev:api": "cd worker && npx wrangler dev --port 8788 --local",
-    "test": "node qa/quality-check.js && node qa/qa-security.js && node qa/qa-data-integrity.js",
+    "test": "node qa/quality-check.js && node qa/qa-security.js && node qa/qa-data-integrity.js && node qa/qa-editor-ux.js --unit && node qa/qa-performance.js",
     "test:navigation": "node qa/qa-navigation.js"
   },
   "dependencies": {
