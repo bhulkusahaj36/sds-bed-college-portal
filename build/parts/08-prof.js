@@ -92,7 +92,7 @@ SEC.today = () => {
 };
 const goTab = t => { ED.tab = t; ED.ui.attSum = false; rememberTab(); render(); window.scrollTo({ top: 0, behavior: 'instant' }); };
 ACT.todayTake = el => { ED.ui.batch = el.dataset.b || ''; ED.ui.sem = el.dataset.s || ''; saveFilter(); ED.attDate = today(); ED.ui.cal = ''; goTab('attendance'); };
-ACT.todayExam = el => { ED.examId = el.dataset.x; ED.ui.batch = ED.ui.sem = ''; saveFilter(); goTab('marks'); };
+ACT.todayExam = el => { ED.examId = el.dataset.x; ED.ui.batch = ED.ui.sem = ''; saveFilter(); ED.ui.mkEmpty = false; goTab('marks'); setTimeout(() => ACT.mkNext && ACT.mkNext(), 60); };
 ACT.todayAdd = () => { goTab('trainees'); ACT.stAdd(); };
 ACT.todayExamNew = () => { ED.ui.newExam = true; goTab('marks'); setTimeout(() => { const i = $('#ex_gu'); if (i) { i.focus({ preventScroll: true }); i.scrollIntoView({ block: 'center' }); } }, 0); };
 ACT.todayMe = () => goTab('me');
@@ -138,7 +138,7 @@ function detailView(id) {
   const s = ED.priv.students.find(x => x.id === id), x = attStats(s), low = x.pc !== null && x.pc < 80, ym = ED.ui.dm || today().slice(0, 7);
   const kv = (g, e, v) => v ? `<div class="kv"><span>${L(g, e)}</span><b>${esc(v)}</b></div>` : '';
   const exs = ED.priv.exams.slice().sort((a, b) => (a.date || '').localeCompare(b.date || '')), pcs = [];
-  const mrows = exs.map(e => { const n = markVal(e, id), pc = n !== null && e.max ? Math.round(n / e.max * 1000) / 10 : null; if (pc !== null) pcs.push(pc); return `<div class="kv mk" data-ex="${esc(e.id)}"><span>${esc(exPrev(e))}${e.date ? `<small>${esc(e.date)}</small>` : ''}</span><b>${n === null ? '—' : esc(f2(n)) + ' / ' + esc(e.max)}${pc !== null ? ` <span class="chip">${pctTxt(pc)}%</span>` : ''}</b></div>`; }).join('');
+  const mrows = exs.map(e => { const n = markVal(e, id), pc = n !== null && e.max ? Math.round(n / e.max * 1000) / 10 : null; if (pc !== null) pcs.push(pc); return `<button type="button" class="kv mk" data-ex="${esc(e.id)}" data-act="detExam" aria-label="${esc(exPrev(e) + ' — ' + L('ગુણ ખોલો', 'open marks'))}"><span>${esc(exPrev(e))}${e.date ? `<small>${esc(e.date)}</small>` : ''}</span><b>${n === null ? '—' : esc(f2(n)) + ' / ' + esc(e.max)}${pc !== null ? ` <span class="chip">${pctTxt(pc)}%</span>` : ''}</b></button>`; }).join('');
   return `<div class="det" data-det="${esc(id)}"><div class="toolrow"><button type="button" class="btn" data-act="detBack">← ${L('પાછા', 'Back')}</button></div>
   <h1 class="dn">${esc(stName(s))}</h1><p class="muted">${esc([s.roll ? L('રોલ', 'Roll') + ' ' + s.roll : '', s.batch, s.sem ? L('સેમ', 'Sem') + ' ' + s.sem : '', s.active ? '' : L('નિષ્ક્રિય', 'Inactive')].filter(Boolean).join(' · '))}</p>
   <div class="toolrow"><button type="button" class="btn pri" data-act="detEdit" data-s="${esc(id)}">${icon('file')} ${L('ફેરફાર કરો', 'Edit')}</button><button type="button" class="btn danger" data-act="detDel" data-s="${esc(id)}">${icon('trash')} ${L('કાઢી નાખો', 'Delete')}</button></div>
@@ -158,6 +158,7 @@ ACT.detEdit = el => {
   const i = ED.priv.students.findIndex(x => x.id === el.dataset.s); if (i < 0) return; const s = ED.priv.students[i];
   ED.ui.det = ''; viewPop(); ED.ui.q = ''; if (!stMatch(s)) { ED.ui.batch = ED.ui.sem = ''; saveFilter(); } ED.priv.students.forEach(x => ED.cs.set(x, false)); ED.cs.set(s, true); ED.focus = `priv.students.${i}.roll`; ED.tab = 'trainees'; rememberTab(); render();
 };
+ACT.detExam = el => { ED.ui.det = ''; viewPop(); ED.examId = el.dataset.ex; ED.ui.batch = ED.ui.sem = ''; ED.ui.mkEmpty = false; saveFilter(); goTab('marks'); };
 ACT.detDel = el => { ED.ui.det = ''; viewPop(); delTrainee(el.dataset.s); render(); window.scrollTo(0, ED.ui.detY || 0); };
 
 /* ---- local drafts: unsaved work is copied to this phone every few seconds and offered back after a reload ---- */

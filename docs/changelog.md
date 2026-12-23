@@ -32,3 +32,4 @@
 - On a slow connection the site shows loading placeholders, a "Try again" button if loading fails, and repeat visits open instantly from the saved copy.
 - The professor's date inputs show the date in words underneath; new users see a "First steps" card on Today; the keyboard shows Done on the last mark and trainee field.
 - 2026-12-21: CI cycle 4 — attendance "Same as last" and "Today" buttons, marks "empty only" toggle, trainees "below 80%" filter, absentee rolls on the Today card (docs/ci/cycle-04.md).
+- 2026-12-23: CI cycle 5 — "All marks entered" message, Today marks jump to first empty mark, "Nobody is below 80%", trainee-detail exam rows open Marks, "✓ All marked" attendance status (docs/ci/cycle-05.md).

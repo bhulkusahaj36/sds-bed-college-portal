@@ -204,7 +204,7 @@ body.ed-on .brand .s{font-size:.85rem;font-weight:700;opacity:1;color:#ffe3b3}
 .tdg{padding:8px 0;border-top:1px solid var(--line)}.tdg:first-of-type{border-top:0}.tdg.ok{display:flex;justify-content:space-between;align-items:center;gap:10px}.tdg .btn.block{margin-top:6px}.tdtaken{color:var(--ok);font-weight:700}
 .dtxt{display:block;color:var(--muted);font-size:.9rem;margin-top:4px;text-align:center}.steps{list-style:none;margin:0 0 12px;padding:0;display:grid;gap:8px}.steps li{display:flex;gap:10px;align-items:center}.stepn{flex:none;width:28px;height:28px;border-radius:50%;background:var(--tint);display:inline-flex;align-items:center;justify-content:center;font-weight:700}
 .tdquick{display:grid;grid-template-columns:1fr;gap:8px}.tdhello h2{margin-bottom:.2em}
-.det .dn{font-size:1.5rem;overflow-wrap:anywhere}.kv{display:flex;justify-content:space-between;gap:12px;padding:8px 0;border-bottom:1px solid var(--line)}.kv:last-child{border-bottom:0}.kv span{color:var(--muted)}.kv span small{display:block}.kv b{text-align:right;overflow-wrap:anywhere}
+.det .dn{font-size:1.5rem;overflow-wrap:anywhere}.kv{display:flex;justify-content:space-between;gap:12px;padding:8px 0;border-bottom:1px solid var(--line)}.kv:last-child{border-bottom:0}button.kv{width:100%;background:none;border:0;border-bottom:1px solid var(--line);font:inherit;color:inherit;text-align:left;cursor:pointer;min-height:48px;align-items:center}.ac.done b{color:var(--ok,#1b7a3d)}.kv span{color:var(--muted)}.kv span small{display:block}.kv b{text-align:right;overflow-wrap:anywhere}
 .detpc{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;margin-bottom:8px}.pcbig{font:700 2.2rem var(--serif);color:var(--ok)}.pcbig.low{color:var(--bad)}
 .calg{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;text-align:center}.calg .ch{font-size:.75rem;color:var(--muted)}.calg .cd{min-height:36px;display:flex;align-items:center;justify-content:center;border-radius:8px;background:#f3efe4;font-size:.9rem}.calg .cd:empty{background:none}
 .calg .cd.p{background:var(--ok);color:#fff}.calg .cd.a{background:var(--bad);color:#fff}.calg .cd.l{background:#d98a00;color:#1b1200}
@@ -1306,7 +1306,7 @@ function stCard(i) {
 function trList() {
   const all = ED.priv.students, idx = all.map((s, i) => i).filter(i => stMatch(all[i], { q: 1 }) && (!ED.ui.trLow || (all[i].active && (x => x.pc !== null && x.pc < 80)(attStats(all[i])))));
   if (!all.length) return `<p class="muted mt">${L('હજી કોઈ તાલીમાર્થી ઉમેર્યા નથી', 'No trainees added yet')}</p>`;
-  return `<div class="qrow"><button type="button" class="btn sm" data-act="trLowT" aria-pressed="${!!ED.ui.trLow}">${ED.ui.trLow ? L('બધા બતાવો', 'Show all') : L('80% થી ઓછી હાજરી', 'Below 80% only')}</button></div><p class="cnt" id="tcnt">${L('કુલ', 'Total')}: ${all.length} · ${L('બતાવ્યા', 'Shown')}: ${idx.length}</p>` + (idx.length ? idx.map(stCard).join('') : `<div class="empty">${L('કોઈ મળ્યું નહીં', 'No match')}</div>`);
+  return `<div class="qrow"><button type="button" class="btn sm" data-act="trLowT" aria-pressed="${!!ED.ui.trLow}">${ED.ui.trLow ? L('બધા બતાવો', 'Show all') : L('80% થી ઓછી હાજરી', 'Below 80% only')}</button></div><p class="cnt" id="tcnt">${L('કુલ', 'Total')}: ${all.length} · ${L('બતાવ્યા', 'Shown')}: ${idx.length}</p>` + (idx.length ? idx.map(stCard).join('') : ED.ui.trLow && !ED.ui.q ? `<div class="empty" id="trnone">✓ ${L('કોઈની હાજરી 80% થી ઓછી નથી', 'Nobody is below 80%')}</div>` : `<div class="empty">${L('કોઈ મળ્યું નહીં', 'No match')}</div>`);
 }
 SEC.trainees = () => lockNote() + help('દરેક તાલીમાર્થી માટે “ઉમેરો” દબાવો. રોલ નંબર, નામ (ગુજરાતી અને અંગ્રેજી), બેચ અને સેમેસ્ટર ભરો. ફોન, સરનામું કે આધાર જેવી અંગત વિગતો અહીં ન લખો. છેલ્લે “સાચવો” દબાવો.', 'Press “Add” for each trainee. Fill roll no., name (Gujarati and English), batch and semester. Do not enter phone, address or ID numbers here. Press Save at the end.') +
   (ED.priv.students.length >= MAXSTUD ? `<p class="muted">${L('મહત્તમ સંખ્યા પહોંચી ગઈ', 'Maximum number reached')} (${MAXSTUD})</p>` : `<button type="button" class="btn pri block" data-act="stAdd">${icon('plus')} ${L('ઉમેરો', 'Add')}: ${L('તાલીમાર્થી', 'Trainee')}</button><button type="button" class="btn block mt" data-act="imOpen" data-k="trainees">${icon('file')} ${L('Excel, Sheets, ફાઇલ કે WhatsApp થી આયાત', 'Import from Excel, Sheets, a file or WhatsApp')}</button>`) +
@@ -1360,7 +1360,7 @@ function attRow(s, m0) {
 function attCounts(rows) {
   const d = dayOf(), c = { P: 0, A: 0, L: 0 }; rows.forEach(s => { if (d[s.id]) c[d[s.id]]++; });
   const cell = (k, n, g, e) => k === 'n' && n > 0 && rows.length ? `<button type="button" class="ac n" data-c="n" data-act="attNext" aria-label="${esc(L('પછીનું બાકી નામ બતાવો', 'Jump to the next unmarked name') + ' — ' + n)}"><b>${n}</b><span>${L(g, e)} ↓</span></button>` : `<div class="ac ${k}" data-c="${k}"><b>${n}</b><span>${L(g, e)}</span></div>`;
-  return `<div class="acounts" id="attc">${cell('p', c.P, 'હાજર', 'Present')}${cell('a', c.A, 'ગેરહાજર', 'Absent')}${cell('l', c.L, 'રજા', 'Leave')}${cell('n', rows.length - c.P - c.A - c.L, 'બાકી', 'Not marked')}</div>`;
+  return `<div class="acounts" id="attc">${cell('p', c.P, 'હાજર', 'Present')}${cell('a', c.A, 'ગેરહાજર', 'Absent')}${cell('l', c.L, 'રજા', 'Leave')}${rows.length && rows.length === c.P + c.A + c.L ? `<div class="ac n done" data-c="n"><b>0</b><span>✓ ${L('બધા નિશાન', 'All marked')}</span></div>` : cell('n', rows.length - c.P - c.A - c.L, 'બાકી', 'Not marked')}</div>`;
 }
 function attStats(s) {
   let p = 0, a = 0, l = 0; for (const d in ED.priv.attendance) { const m = ED.priv.attendance[d][s.id]; if (m === 'P') p++; else if (m === 'A') a++; else if (m === 'L') l++; }
@@ -1537,7 +1537,7 @@ function mkList() {
   const rows = mkBase(ex), srt = mkRows(ex), MM = nmMode(rows);
   const em = rows.some(s => markVal(ex, s.id) === null);
   return mkStatsHtml(ex, rows) + (em || ED.ui.mkEmpty ? `<div class="qrow"><button type="button" class="btn sm" data-act="mkEmptyT" aria-pressed="${!!ED.ui.mkEmpty}">${ED.ui.mkEmpty ? L('બધા બતાવો', 'Show all') : L('ફક્ત ખાલી બતાવો', 'Show empty only')}</button></div>` : '') +
-    (rows.length ? srt.map((s, i, ar) => mkRow(ex, s, MM).replace('enterkeyhint="next"', i === ar.length - 1 ? 'enterkeyhint="done"' : 'enterkeyhint="next"')).join('') : `<div class="empty">${ED.priv.students.length ? L('આ પસંદગીમાં કોઈ સક્રિય તાલીમાર્થી નથી', 'No active trainees for this selection') : L('પહેલાં “તાલીમાર્થીઓ” વિભાગમાં તાલીમાર્થી ઉમેરો', 'First add trainees in the “Trainees” tab')}</div>`) +
+    (rows.length && !srt.length ? `<div class="empty" id="mkdone">✓ ${L('બધા ગુણ લખાયા', 'All marks entered')}</div>` : rows.length ? srt.map((s, i, ar) => mkRow(ex, s, MM).replace('enterkeyhint="next"', i === ar.length - 1 ? 'enterkeyhint="done"' : 'enterkeyhint="next"')).join('') : `<div class="empty">${ED.priv.students.length ? L('આ પસંદગીમાં કોઈ સક્રિય તાલીમાર્થી નથી', 'No active trainees for this selection') : L('પહેલાં “તાલીમાર્થીઓ” વિભાગમાં તાલીમાર્થી ઉમેરો', 'First add trainees in the “Trainees” tab')}</div>`) +
     `<div class="toolrow mt"><button type="button" class="btn" data-act="mkShare">${icon('ext')} ${L('WhatsApp પર મોકલો', 'Share')}</button><button type="button" class="btn" data-act="mkPrint">${icon('file')} ${L('છાપો કે PDF', 'Print or PDF')}</button><button type="button" class="btn" data-act="mkCsv">${icon('file')} ${L('CSV ડાઉનલોડ', 'Download CSV')}</button><button type="button" class="btn" data-act="mkAllCsv">${icon('file')} ${L('બેચના બધા ગુણ CSV', 'All marks CSV (batch)')}</button></div>`;
 }
 function exCard(ex) {
@@ -1745,7 +1745,7 @@ SEC.today = () => {
 };
 const goTab = t => { ED.tab = t; ED.ui.attSum = false; rememberTab(); render(); window.scrollTo({ top: 0, behavior: 'instant' }); };
 ACT.todayTake = el => { ED.ui.batch = el.dataset.b || ''; ED.ui.sem = el.dataset.s || ''; saveFilter(); ED.attDate = today(); ED.ui.cal = ''; goTab('attendance'); };
-ACT.todayExam = el => { ED.examId = el.dataset.x; ED.ui.batch = ED.ui.sem = ''; saveFilter(); goTab('marks'); };
+ACT.todayExam = el => { ED.examId = el.dataset.x; ED.ui.batch = ED.ui.sem = ''; saveFilter(); ED.ui.mkEmpty = false; goTab('marks'); setTimeout(() => ACT.mkNext && ACT.mkNext(), 60); };
 ACT.todayAdd = () => { goTab('trainees'); ACT.stAdd(); };
 ACT.todayExamNew = () => { ED.ui.newExam = true; goTab('marks'); setTimeout(() => { const i = $('#ex_gu'); if (i) { i.focus({ preventScroll: true }); i.scrollIntoView({ block: 'center' }); } }, 0); };
 ACT.todayMe = () => goTab('me');
@@ -1791,7 +1791,7 @@ function detailView(id) {
   const s = ED.priv.students.find(x => x.id === id), x = attStats(s), low = x.pc !== null && x.pc < 80, ym = ED.ui.dm || today().slice(0, 7);
   const kv = (g, e, v) => v ? `<div class="kv"><span>${L(g, e)}</span><b>${esc(v)}</b></div>` : '';
   const exs = ED.priv.exams.slice().sort((a, b) => (a.date || '').localeCompare(b.date || '')), pcs = [];
-  const mrows = exs.map(e => { const n = markVal(e, id), pc = n !== null && e.max ? Math.round(n / e.max * 1000) / 10 : null; if (pc !== null) pcs.push(pc); return `<div class="kv mk" data-ex="${esc(e.id)}"><span>${esc(exPrev(e))}${e.date ? `<small>${esc(e.date)}</small>` : ''}</span><b>${n === null ? '—' : esc(f2(n)) + ' / ' + esc(e.max)}${pc !== null ? ` <span class="chip">${pctTxt(pc)}%</span>` : ''}</b></div>`; }).join('');
+  const mrows = exs.map(e => { const n = markVal(e, id), pc = n !== null && e.max ? Math.round(n / e.max * 1000) / 10 : null; if (pc !== null) pcs.push(pc); return `<button type="button" class="kv mk" data-ex="${esc(e.id)}" data-act="detExam" aria-label="${esc(exPrev(e) + ' — ' + L('ગુણ ખોલો', 'open marks'))}"><span>${esc(exPrev(e))}${e.date ? `<small>${esc(e.date)}</small>` : ''}</span><b>${n === null ? '—' : esc(f2(n)) + ' / ' + esc(e.max)}${pc !== null ? ` <span class="chip">${pctTxt(pc)}%</span>` : ''}</b></button>`; }).join('');
   return `<div class="det" data-det="${esc(id)}"><div class="toolrow"><button type="button" class="btn" data-act="detBack">← ${L('પાછા', 'Back')}</button></div>
   <h1 class="dn">${esc(stName(s))}</h1><p class="muted">${esc([s.roll ? L('રોલ', 'Roll') + ' ' + s.roll : '', s.batch, s.sem ? L('સેમ', 'Sem') + ' ' + s.sem : '', s.active ? '' : L('નિષ્ક્રિય', 'Inactive')].filter(Boolean).join(' · '))}</p>
   <div class="toolrow"><button type="button" class="btn pri" data-act="detEdit" data-s="${esc(id)}">${icon('file')} ${L('ફેરફાર કરો', 'Edit')}</button><button type="button" class="btn danger" data-act="detDel" data-s="${esc(id)}">${icon('trash')} ${L('કાઢી નાખો', 'Delete')}</button></div>
@@ -1811,6 +1811,7 @@ ACT.detEdit = el => {
   const i = ED.priv.students.findIndex(x => x.id === el.dataset.s); if (i < 0) return; const s = ED.priv.students[i];
   ED.ui.det = ''; viewPop(); ED.ui.q = ''; if (!stMatch(s)) { ED.ui.batch = ED.ui.sem = ''; saveFilter(); } ED.priv.students.forEach(x => ED.cs.set(x, false)); ED.cs.set(s, true); ED.focus = `priv.students.${i}.roll`; ED.tab = 'trainees'; rememberTab(); render();
 };
+ACT.detExam = el => { ED.ui.det = ''; viewPop(); ED.examId = el.dataset.ex; ED.ui.batch = ED.ui.sem = ''; ED.ui.mkEmpty = false; saveFilter(); goTab('marks'); };
 ACT.detDel = el => { ED.ui.det = ''; viewPop(); delTrainee(el.dataset.s); render(); window.scrollTo(0, ED.ui.detY || 0); };
 
 /* ---- local drafts: unsaved work is copied to this phone every few seconds and offered back after a reload ---- */
