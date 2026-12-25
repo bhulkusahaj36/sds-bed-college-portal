@@ -308,7 +308,7 @@ function imPrevTr() {
   return `<div class="chips" id="im_sum">${imChip('new', c('new'))}${imChip('upd', c('upd'))}${c('same') ? imChip('same', c('same')) : ''}${c('skip') ? imChip('skip', c('skip')) : ''}${imChip('dupf', c('dupf'))}${imChip('err', c('err'))}</div>
   <fieldset class="imode"><legend class="small">${L('જે રોલ પહેલેથી છે તેનું શું?', 'What about rolls that already exist?')}</legend><label class="check"><input type="radio" name="im_mode" value="update"${IM.mode === 'update' ? ' checked' : ''}> ${L('ફેરફાર કરો', 'Update existing')}</label><label class="check"><input type="radio" name="im_mode" value="skip"${IM.mode === 'skip' ? ' checked' : ''}> ${L('છોડી દો', 'Skip existing')}</label></fieldset>
   ${c('new') > room ? `<div class="alert">${L(`ફક્ત ${Math.max(room, 0)} જગ્યા બાકી છે (મહત્તમ ${MAXSTUD})`, `Only ${Math.max(room, 0)} places left (maximum ${MAXSTUD})`)}</div>` : ''}
-  <table class="imt"><thead><tr><th>${L('સ્થિતિ', 'Status')}</th><th>${L('રોલ', 'Roll')}</th><th>${L('નામ', 'Name')}</th></tr></thead><tbody>${rows}</tbody></table>${rs.length > 400 ? `<p class="small muted">… ${rs.length - 400}</p>` : ''}`;
+  <p class="ferr" id="im_why" role="status"></p><table class="imt"><thead><tr><th>${L('સ્થિતિ', 'Status')}</th><th>${L('રોલ', 'Roll')}</th><th>${L('નામ', 'Name')}</th></tr></thead><tbody>${rows}</tbody></table>${rs.length > 400 ? `<p class="small muted">… ${rs.length - 400}</p>` : ''}`;
 }
 function imCellTxt(c) {
   const mx = c.c.max;
@@ -329,13 +329,13 @@ function imPrevMk() {
   return `<div class="chips" id="im_sum">${chips}</div><ul class="imex">${hd}</ul>${nNew ? `<p class="small muted">${nNew} ${L('નવી પરીક્ષા બનશે', 'new exam(s) will be created')}</p>` : ''}
   ${t.mm ? `<label class="check imover"><input type="checkbox" id="im_mm"${IM.incMm ? ' checked' : ''}> ${L(`${t.mm} લીટીમાં નામ મેળ ખાતું નથી — તોય સામેલ કરો`, `${t.mm} row(s) have a name that does not match — include them`)}</label>` : ''}
   ${t.over ? `<label class="check imover"><input type="checkbox" id="im_over"${IM.over ? ' checked' : ''}> ${L(`${t.over} જૂના ગુણ બદલવા સંમત છું`, `Overwrite ${t.over} existing marks`)}</label>` : ''}
-  <table class="imt"><thead><tr><th>${L('રોલ', 'Roll')}</th><th>${L('નામ', 'Name')}</th><th>${L('ગુણ', 'Marks')}</th></tr></thead><tbody>${rows}</tbody></table>${p.rows.length > 400 ? `<p class="small muted">… ${p.rows.length - 400}</p>` : ''}`;
+  <p class="ferr" id="im_why" role="status"></p><table class="imt"><thead><tr><th>${L('રોલ', 'Roll')}</th><th>${L('નામ', 'Name')}</th><th>${L('ગુણ', 'Marks')}</th></tr></thead><tbody>${rows}</tbody></table>${p.rows.length > 400 ? `<p class="small muted">… ${p.rows.length - 400}</p>` : ''}`;
 }
 function imGoState() {
-  const g = $('#im_go'); if (!g || IM.step !== 3) return; let n = 0, blocked = false;
+  const g = $('#im_go'); if (!g || IM.step !== 3) return; let n = 0, blocked = false, why = '';
   if (IM.k === 'trainees') { const rs = IM.plan || []; n = rs.filter(r => r.st === 'new' || r.st === 'upd').length; }
-  else { const p = IM.plan; n = p ? p.tot.nw + (IM.over ? p.tot.over : 0) : 0; blocked = !!(p && p.tot.over && !IM.over) || (IM.map || []).some((m, i) => m === 'new' && !(parseNum(imNewInfo(i).max) > 0)); }
-  g.disabled = !n || blocked; g.querySelector('span').textContent = `${L('આયાત કરો', 'Import')} (${n})`;
+  else { const p = IM.plan; n = p ? p.tot.nw + (IM.over ? p.tot.over : 0) : 0; if (p && p.tot.over && !IM.over) why = L(`આયાત કરવા “${p.tot.over} જૂના ગુણ બદલવા સંમત છું” પર ટિક કરો`, `To import, tick “Overwrite ${p.tot.over} existing marks”`); blocked = !!(p && p.tot.over && !IM.over) || (IM.map || []).some((m, i) => m === 'new' && !(parseNum(imNewInfo(i).max) > 0)); }
+  g.disabled = !n || blocked; const w = $('#im_why'); if (w) w.textContent = why || (n ? '' : L('આયાત કરવા જેવું કંઈ નવું નથી', 'Nothing new to import')); g.querySelector('span').textContent = `${L('આયાત કરો', 'Import')} (${n})`;
 }
 
 /* ---- apply (+ Undo) ---- */

@@ -256,7 +256,7 @@ function edValidate() {
   return null;
 }
 const expire = () => { ED.expired = true; ED.user = null; if (route().path === 'editor') { rerender(); window.scrollTo(0, 0); } };
-const savedToast = at => { const t = new Date(at || Date.now()).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }); toast(L(`સાચવ્યું ✓ ${t}`, `Saved ✓ ${t}`), 'ok'); };
+const savedToast = (at, note = '') => { const t = new Date(at || Date.now()).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }); toast(L(`સાચવ્યું ✓ ${t}`, `Saved ✓ ${t}`) + note, 'ok'); };
 /* one Save button: saves the area the current tab belongs to */
 ACT.edSave = async () => {
   if (ED.busy || ED.stage !== 'edit') return false;
@@ -282,6 +282,9 @@ ACT.edSave = async () => {
   // Freeze exactly what the request sends. Staff can keep editing while the network is busy.
   const payload = JSON.stringify(body), sent = JSON.parse(payload), editorSession = ED.ui;
   ED.busy = true; const sb = $('#edsave'); if (sb) sb.disabled = true;
+  /* saving a half-taken day from the Attendance tab says how many names are still unmarked */
+  const shown = ED.tab === 'attendance' ? visRows() : [], unmarked = shown.filter(s => !dayOf()[s.id]).length;
+  const note = unmarked && unmarked < shown.length ? ' · ' + L(`${unmarked} બાકી`, `${unmarked} not marked`) : '';
   try {
     const r = await apiFetch(url, { method: 'PUT', headers: J, body: payload });
     if (ED.ui !== editorSession) return false; // logout or a new editor session while in flight
@@ -295,7 +298,7 @@ ACT.edSave = async () => {
       ED.saved[area] = j.at || Date.now(); delete ED.draftOffer[area];
       const pending = dirtyOf()[area]; if (pending) draftWrite(area, true); else draftClear(area);
       ED.expired = false; edMark(); if (route().path === 'editor' && tabArea(ED.tab) === area) { const c = $('#cfl'); if (c) c.remove(); const d = $('#drf'); if (d) d.remove(); }
-      if (pending) toast(L('પહેલાના ફેરફારો સાચવ્યા — નવા ફેરફારો હજુ સાચવવાના બાકી છે', 'Earlier changes saved — newer changes are still unsaved'), 'ok'); else savedToast(j.at);
+      if (pending) toast(L('પહેલાના ફેરફારો સાચવ્યા — નવા ફેરફારો હજુ સાચવવાના બાકી છે', 'Earlier changes saved — newer changes are still unsaved'), 'ok'); else savedToast(j.at, note);
       done = !pending;
     } else if (r.status === 401) { expire(); toast(L('સત્ર પૂરું થયું, ફરી લૉગિન કરો', 'Session expired, log in again'), 'bad'); }
     else if (r.status === 409) { ED.conflict = area; rerender(); const c = $('#cfl'); if (c && c.scrollIntoView) c.scrollIntoView({ block: 'center' }); toast(L('બીજા કોઈએ હમણાં ફેરફાર સાચવ્યા છે', 'Someone else saved changes just now'), 'bad'); }

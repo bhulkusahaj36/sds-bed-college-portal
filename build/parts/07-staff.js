@@ -42,7 +42,8 @@ function refreshList() { const t = $('#tlist'); if (t && LIST[ED.tab]) t.innerHT
 
 /* ---- My profile (own faculty entry, saved with PUT /api/profile) ---- */
 SEC.me = () => `<p class="help">${icon('info')} ${L('આ માહિતી વેબસાઇટના અધ્યાપકો પાના પર દેખાશે', 'This appears on the public Faculty page')}</p>` +
-  bi('profile.name', L('નામ', 'Name'), { max: 120 }) + bi('profile.role', L('હોદ્દો', 'Role'), { max: 120 }) + bi('profile.qual', L('લાયકાત', 'Qualification'), { max: 300 }) + bi('profile.subjects', L('વિષયો', 'Subjects'), { max: 300 }) + bi('profile.exp', L('અનુભવ', 'Experience'), { max: 120 }) + bi('profile.bio', L('ટૂંકો પરિચય', 'Short bio'), { area: 1, rows: 4, max: 1500 });
+  bi('profile.name', L('નામ', 'Name'), { max: 120 }) + bi('profile.role', L('હોદ્દો', 'Role'), { max: 120 }) + bi('profile.qual', L('લાયકાત', 'Qualification'), { max: 300 }) + bi('profile.subjects', L('વિષયો', 'Subjects'), { max: 300 }) + bi('profile.exp', L('અનુભવ', 'Experience'), { max: 120 }) + bi('profile.bio', L('ટૂંકો પરિચય', 'Short bio'), { area: 1, rows: 4, max: 1500 }).replace(/(data-p="profile\.bio\.(gu|en)"[^]*?<\/textarea>)/g, (m, a, k) => `${a}<small class="muted" data-count="${k}">${ED.profile.bio[k].length} / 1500</small>`);
+document.addEventListener('input', e => { const m = /^profile\.bio\.(gu|en)$/.exec((e.target && e.target.dataset || {}).p || ''), c = m && $('[data-count="' + m[1] + '"]'); if (c) c.textContent = e.target.value.length + ' / 1500'; });
 
 /* ---- Trainees ---- */
 /* same roll in the same batch: a warning only (the server allows it) */
@@ -153,14 +154,15 @@ ACT.attRollT = () => { ED.ui.rollOpen = !ED.ui.rollOpen; refreshList(); if (ED.u
 ACT.attRollGo = () => {
   const inp = $('#rollabs'), msg = $('#rollmsg'); if (!inp) return;
   const want = toAscii(inp.value).split(/[\s,;.\u0964]+/).filter(Boolean); if (!want.length) { if (msg) msg.textContent = L('રોલ નંબર લખો', 'Type at least one roll number'); inp.focus(); return; }
-  const rows = visRows(), byRoll = new Map(); rows.forEach(s => { const k = rollKey(s.roll); if (k && !byRoll.has(k)) byRoll.set(k, s); });
-  const hit = [], miss = []; want.forEach(w => { const s = byRoll.get(rollKey(w)); if (s) { if (!hit.includes(s)) hit.push(s); } else miss.push(w); });
-  if (!hit.length) { if (msg) msg.textContent = L('આ રોલ નંબર મળ્યા નથી: ', 'No trainee has these roll numbers: ') + miss.join(', '); inp.focus(); return; }
+  const rows = visRows(), byRoll = new Map(); rows.forEach(s => { const k = rollKey(s.roll); if (k) byRoll.set(k, (byRoll.get(k) || []).concat(s)); });
+  const hit = [], miss = [], twin = [], unsure = new Set(); want.forEach(w => { const a = byRoll.get(rollKey(w)) || []; if (a.length > 1) { if (!twin.includes(w)) twin.push(w); a.forEach(s => unsure.add(s)); } else if (a[0]) { if (!hit.includes(a[0])) hit.push(a[0]); } else miss.push(w); });
+  const twinMsg = () => L(`રોલ ${twin.join(', ')} એકથી વધુ તાલીમાર્થીને છે — બેચ કે સેમેસ્ટર પસંદ કરો, અથવા નામ પર દબાવો`, `Roll ${twin.join(', ')}: more than one trainee has it — choose a batch or semester, or tap the name`);
+  if (!hit.length) { if (msg) msg.textContent = [twin.length ? twinMsg() : '', miss.length ? L('આ રોલ નંબર મળ્યા નથી: ', 'No trainee has these roll numbers: ') + miss.join(', ') : ''].filter(Boolean).join(' · '); inp.focus(); return; }
   const day = ED.priv.attendance[ED.attDate], before = day ? Object.assign({}, day) : null, fresh = !rows.some(s => (dayOf()[s.id]));
-  if (fresh) rows.forEach(s => setMark(s.id, 'P'));
+  if (fresh) rows.forEach(s => { if (!unsure.has(s)) setMark(s.id, 'P'); });
   hit.forEach(s => { if (dayOf()[s.id] !== 'A') setMark(s.id, 'A'); });
-  ED.ui.rollOpen = miss.length > 0; edMark(); refreshList(); stripDot();
-  const m2 = $('#rollmsg'); if (m2 && miss.length) { m2.textContent = L('મળ્યા નથી: ', 'Not found: ') + miss.join(', '); const i2 = $('#rollabs'); if (i2) i2.value = miss.join(', '); }
+  const left = twin.concat(miss); ED.ui.rollOpen = left.length > 0; edMark(); refreshList(); stripDot();
+  const m2 = $('#rollmsg'); if (m2 && left.length) { m2.textContent = [twin.length ? twinMsg() : '', miss.length ? L('મળ્યા નથી: ', 'Not found: ') + miss.join(', ') : ''].filter(Boolean).join(' · '); const i2 = $('#rollabs'); if (i2) i2.value = left.join(', '); }
   undoToast(`${L('ગેરહાજર', 'Absent')}: ${hit.length}${fresh ? ' · ' + L('બાકી બધા હાજર', 'rest present') : ''}`, () => { if (before) ED.priv.attendance[ED.attDate] = before; else delete ED.priv.attendance[ED.attDate]; edMark(); refreshList(); stripDot(); });
 };
 document.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target && e.target.id === 'rollabs') { e.preventDefault(); ACT.attRollGo(); } });
@@ -333,7 +335,7 @@ const newExamForm = () => `<form data-form="newExam" class="card" novalidate><h3
   <div class="bi"><div><label for="ex_gu">${L('ગુજરાતીમાં', 'In Gujarati')}</label><input id="ex_gu" name="ex_gu" lang="gu" maxlength="200" autocomplete="off" autocapitalize="none" spellcheck="false" enterkeyhint="next"></div><div><label for="ex_en">${L('અંગ્રેજીમાં', 'In English')}</label><input id="ex_en" name="ex_en" lang="en" maxlength="200" autocomplete="off" enterkeyhint="next"></div></div>
   <div class="bi"><div><label for="ex_sub_gu">${L('વિષય (ગુજરાતી)', 'Subject (Gujarati)')}</label><input id="ex_sub_gu" name="ex_sub_gu" lang="gu" maxlength="200" autocomplete="off" autocapitalize="none" spellcheck="false" enterkeyhint="next"></div><div><label for="ex_sub_en">${L('વિષય (અંગ્રેજી)', 'Subject (English)')}</label><input id="ex_sub_en" name="ex_sub_en" lang="en" maxlength="200" autocomplete="off" enterkeyhint="next"></div></div>
   <div class="bi"><div><label for="ex_batch">${L('બેચ (ખાલી = બધા)', 'Batch (empty = all)')}</label><input id="ex_batch" name="ex_batch" maxlength="20" value="${esc(ED.ui.batch)}" placeholder="2025-27" autocomplete="off" enterkeyhint="next"></div><div><label for="ex_sem">${L('સેમેસ્ટર', 'Semester')}</label><select id="ex_sem" name="ex_sem"><option value="">${L('બધા', 'All')}</option>${uniq(['1', '2', '3', '4'].concat(ED.ui.sem)).map(x => `<option value="${esc(x)}"${x === ED.ui.sem ? ' selected' : ''}>${esc(x)}</option>`).join('')}</select></div></div>
-  <div class="bi"><div><label for="ex_date">${L('તારીખ', 'Date')}</label><input id="ex_date" name="ex_date" type="date" value="${esc(today())}"></div><div><label for="ex_max">${L('કુલ ગુણ', 'Max marks')}</label><input id="ex_max" name="ex_max" type="text" inputmode="decimal" autocomplete="off" placeholder="20" enterkeyhint="done"></div></div>
+  <div class="bi"><div><label for="ex_date">${L('તારીખ', 'Date')}</label><input id="ex_date" name="ex_date" type="date" value="${esc(today())}"></div><div><label for="ex_max">${L('કુલ ગુણ', 'Max marks')}</label><input id="ex_max" name="ex_max" type="text" inputmode="decimal" autocomplete="off" placeholder="20" value="${esc((ED.priv.exams[ED.priv.exams.length - 1] || {}).max || '')}" enterkeyhint="done"></div></div>
   <div id="exerr" class="ferr" role="alert"></div><div class="row"><button type="submit" class="btn pri">${icon('check')} ${L('બનાવો', 'Create')}</button><button type="button" class="btn ghost" data-act="exNewT">${L('રદ કરો', 'Cancel')}</button></div></form>`;
 SEC.marks = () => {
   const a = ED.priv.exams, ex = curExam(), canNew = a.length < MAXEXAM;
@@ -354,9 +356,9 @@ ACT.mkNext = () => {
 ACT.exNewT = () => { ED.ui.newExam = !ED.ui.newExam; rerender(); if (ED.ui.newExam) setTimeout(() => { const i = $('#ex_gu'); if (i) { i.focus({ preventScroll: true }); i.scrollIntoView({ block: 'center' }); } }, 0); };
 FORMS.newExam = (f, d) => {
   const gu = (d.ex_gu || '').trim(), en = (d.ex_en || '').trim(), max = parseNum(d.ex_max), date = /^\d{4}-\d{2}-\d{2}$/.test(d.ex_date || '') ? d.ex_date : today();
-  const err = m => { $('#exerr').textContent = m; };
-  if (!gu && !en) return err(L('પરીક્ષાનું નામ લખો', 'Enter the exam name'));
-  if (!(max > 0 && max <= 1000)) return err(L('કુલ ગુણ 1 થી 1000 વચ્ચે લખો', 'Enter max marks between 1 and 1000'));
+  const err = (m, id) => { $('#exerr').textContent = m; if (id) $('#' + id).focus(); };
+  if (!gu && !en) return err(L('પરીક્ષાનું નામ લખો', 'Enter the exam name'), 'ex_gu');
+  if (!(max > 0 && max <= 1000)) return err(L('કુલ ગુણ 1 થી 1000 વચ્ચે લખો', 'Enter max marks between 1 and 1000'), 'ex_max');
   if (ED.priv.exams.length >= MAXEXAM) return err(L('મહત્તમ સંખ્યા પહોંચી ગઈ', 'Maximum number reached'));
   const ex = { id: newId('x'), name: { gu, en }, subject: { gu: (d.ex_sub_gu || '').trim(), en: (d.ex_sub_en || '').trim() }, batch: (d.ex_batch || '').trim().slice(0, 20), sem: /^\d{1,2}$/.test(d.ex_sem || '') ? d.ex_sem : '', date, max, marks: {} };
   ED.priv.exams.push(ex); ED.examId = ex.id; ED.ui.newExam = false; edMark(); rerender();
